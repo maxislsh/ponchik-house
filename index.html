@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Домик Пончика</title>
+<meta name="claude:search" content="Кооперативная игра-бродилка для двоих: каждый ходит своим персонажем по ночному домику кота и видит напарника вживую. Нужно вместе вставать на кнопки, открывать шкатулку, дёргать рычаги, вести друг друга по невидимому лабиринту и варить зелье. Похожа на escape room и кооперативные пиксельные приключения.">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful bedtime-story quest, short warm lines, jokes about the cat.
+   IDEA: a doll's-house cutaway at night that you walk through together, room by room, from the hall up to the attic heart.
+   PICTURE: the canvas house itself: plank floors, rugs, lamps, a cauldron, two little characters and the cat.
+   COLOUR and TYPE: plum night #2a1c3b around the house, lamp gold #ffc857, rose #ff6b8b, mint #7ed6b2 success; Comfortaa + Nunito.
+   LAYOUT: phone column: title row, canvas view, pocket of word pieces, big d-pad. */
+:root{color-scheme:dark;--bg:#2a1c3b;--bg2:#36264a;--card:#3f2d55;--ink:#fbeff5;--soft:#c9b3d6;--gold:#ffc857;--rose:#ff6b8b;--mint:#7ed6b2;--line:#55406e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:520px;margin:0 auto;padding:10px 12px 24px}
+h1,h2{font-family:Comfortaa,Nunito,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:24px;color:var(--gold)}h2{font-size:21px;margin-bottom:8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 2px 8px}
+.st{font-size:13px;color:var(--soft);text-align:right;display:flex;align-items:center;gap:6px}
+.st i{width:9px;height:9px;border-radius:50%;background:#7a6a8a;flex:none}.st i.on{background:var(--mint);box-shadow:0 0 8px var(--mint)}
+#view{display:block;width:100%;border-radius:20px;background:#1b1226;touch-action:none}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:36px;margin:8px 2px}
+.bar .lbl{font-size:13px;color:var(--soft)}
+.piece{font:700 16px Comfortaa,sans-serif;background:var(--gold);color:#3a2400;border-radius:10px;padding:4px 9px}
+.piece small{font:600 11px Nunito,sans-serif;opacity:.7;margin-left:3px}
+.ctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.pad{display:grid;grid-template-columns:repeat(3,62px);grid-template-rows:repeat(2,62px);gap:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad button{font-size:24px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:16px;cursor:pointer;touch-action:none}
+.pad button.on{background:var(--line)}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+.side{font-size:13px;color:var(--soft)}.side.r{text-align:right}
+.lnk{background:none;border:0;color:var(--soft);font:700 13px Nunito,sans-serif;text-decoration:underline;cursor:pointer;min-height:44px;padding:0}
+#msg{position:fixed;left:50%;top:14px;transform:translateX(-50%);max-width:min(92vw,480px);background:#fff7e8;color:#3a2430;padding:10px 14px;border-radius:14px;font-weight:700;box-shadow:0 10px 30px -10px #000;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20;text-align:center}
+#msg.on{opacity:1}
+#modal{position:fixed;inset:0;background:#120b1bcc;display:none;align-items:flex-end;justify-content:center;z-index:10;padding:10px}
+#modal.on{display:flex}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px 16px;width:100%;max-width:500px;max-height:88vh;overflow:auto}
+.tag{display:inline-block;font-weight:800;font-size:13px;border-radius:999px;padding:3px 10px;background:var(--bg2);color:var(--gold);margin-bottom:10px}
+p{margin:0 0 10px}.muted{color:var(--soft);font-size:14px}
+.btn{display:block;width:100%;font:800 17px Nunito,sans-serif;color:#2a1c3b;background:var(--gold);border:0;border-radius:16px;min-height:52px;margin-top:12px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--gold);border:2px solid var(--gold)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+input{width:100%;font:700 19px Nunito,sans-serif;text-align:center;letter-spacing:1px;color:var(--ink);background:var(--bg2);border:2px solid var(--line);border-radius:14px;min-height:52px;padding:8px 12px}
+label{display:block;font-weight:800;margin:12px 0 6px;font-size:15px}
+.ok{color:var(--mint);font-weight:800}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.syms{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:10px 0;background:#5a3a2a;border-radius:16px;padding:14px 8px;box-shadow:inset 0 -6px 0 #43291d}
+.sym{width:44px;height:44px;display:grid;place-items:center;font-size:26px;border-radius:12px;background:#f3d9b8;color:#b8a48c}.sym.on{color:var(--rose);box-shadow:0 0 12px #ff6b8b88}
+.tbl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+.tbl div{background:var(--bg2);border-radius:12px;padding:8px 4px;text-align:center;font-size:22px}.tbl b{display:block;font:700 18px Comfortaa,sans-serif;color:var(--gold)}
+.lamps{display:flex;justify-content:center;gap:18px;margin:10px 0}.lamp{width:50px;height:50px;border-radius:50%}
+.hearts{text-align:center;color:var(--rose);font-size:22px;letter-spacing:4px}
+.levers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lever{font:800 20px Comfortaa,sans-serif;color:var(--ink);background:var(--bg2);border:2px solid var(--line);border-radius:14px;min-height:60px;cursor:pointer}
+.dots{display:flex;justify-content:center;gap:6px;margin:8px 0}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--mint)}
+.rules{margin:0 0 10px;padding-left:20px}.rules li{margin-bottom:6px}
+.jars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.jar{background:var(--bg2);border:2px solid var(--line);border-radius:14px;padding:6px 2px;cursor:pointer;color:var(--ink);font:600 12px Nunito,sans-serif}
+.jar svg{width:100%;height:50px;display:block}.jar[disabled]{opacity:.35}
+.potrow{display:flex;justify-content:center;gap:8px;margin:10px 0}
+.slot{width:44px;height:44px;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;font:700 17px Comfortaa,sans-serif;color:var(--gold)}
+.big{font:700 32px Comfortaa,sans-serif;color:var(--gold);text-align:center;margin:8px 0}
+.note{background:#fff7e8;color:#4a2b20;border-radius:18px;padding:18px;font-size:17px;transform:rotate(-1deg);box-shadow:0 10px 24px -12px #000}
+details{margin-top:10px}summary{cursor:pointer;color:var(--soft);font-weight:800;min-height:44px;display:flex;align-items:center}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+@media(max-width:370px){.pad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px)}.jars{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Домик Пончика</h1><div class="st" id="st"><i></i><span>Подключаемся…</span></div></div>
+  <canvas id="view" aria-label="Домик, вид сверху"></canvas>
+  <div class="bar" id="bar"></div>
+  <div class="ctl">
+    <div class="side" id="who"></div>
+    <div class="pad" id="pad"><button class="u" data-d="u" aria-label="Вверх">↑</button><button class="l" data-d="l" aria-label="Влево">←</button><button class="d" data-d="d" aria-label="Вниз">↓</button><button class="r" data-d="r" aria-label="Вправо">→</button></div>
+    <div class="side r"><button class="lnk" id="help">Как играть</button><br><button class="lnk" id="swap">Сменить игрока</button></div>
+  </div>
+</div>
+<div id="msg"></div>
+<div id="modal"><div class="card" id="mc"></div></div>
+<script>
+{
+const NOTE='Анечка, мы открыли все комнаты вместе! Даже когда что-то не выходит с первого раза, это просто «вот такая вот хуйня, Анечка», а вдвоём мы справимся с чем угодно. Мне с тобой хорошо в любом домике и в любой игре. Люблю тебя. Твой Макс';
+const OOPS=['Вот такая вот хуйня, Анечка.','Мимо! Вот такая вот хуйня, Анечка.','Пончик хихикает. Попробуйте ещё раз.','Не то. Пончик говорит, что вы почти у цели.'];
+const oops=()=>say(OOPS[Math.random()*OOPS.length|0]);
+const MAP=['#############','#.....H.....#','#...........#','######Z######','#....z......#','######E######','#...........#','#.4.........#','#...........#','######D######',
+'#wwwwwFwwwww#','#w...w.w...w#','#w.w.w...w.w#','#w.w.wwwww.w#','#w.w.......w#','#w.wwwww.www#','#w.....w...w#','######C######','#.........3.#','#.......2...#','#...........#',
+'######B######','#...........#','#...1.......#','#.b.........#','######A######','#.a.........#','#.........c.#','#....s.t....#','#############'];
+const COLS=13,ROWS=MAP.length,MAZE_START=[16,6];
+const DOORS={B:0,C:1,D:2,E:3,Z:4},OBJ={'1':0,'2':1,'3':2,'4':3,z:4};
+const roomOf=l=>(l%2===0?1:2);
+const PIECES={0:{t:'ВМ',n:1},1:{t:'ЕС',n:2},2:{t:'ТЕ',n:3}};
+const PASS=['пончик','лампа','рыбка','зелье'];
+const $=s=>document.querySelector(s);
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const norm=s=>s.trim().toLowerCase().replace(/ё/g,'е').replace(/\s+/g,'');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st=LS.get('pd-state')||{p:0,name:'',solved:[],gate:false,pos:null};
+const save=()=>LS.set('pd-state',st);
+let me={x:0,y:0,rx:0,ry:0,d:'d',moving:0},mate=null,room=null,held=null,modalOpen=false,lastBump=0;
+const at=(y,x)=>(MAP[y]||'')[x]||'#';
+const solvedAll=()=>{const s=new Set(st.solved);if(mate&&Array.isArray(mate.s))mate.s.forEach(v=>Number.isInteger(v)&&v>=0&&v<5&&s.add(v));return s};
+const live=()=>!!mate;
+
+/* ---------- messages ---------- */
+function say(t,ms=2600){const m=$('#msg');m.textContent=t;m.classList.add('on');clearTimeout(m._t);m._t=setTimeout(()=>m.classList.remove('on'),ms)}
+function modal(html,mount){$('#mc').innerHTML=html+'<button class="btn ghost" data-close>Закрыть</button>';$('#modal').classList.add('on');modalOpen=true;held=null;mount&&mount();$('#mc').scrollTop=0}
+function closeModal(){$('#modal').classList.remove('on');modalOpen=false}
+function shake(el){if(!el)return;oops();el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+
+/* ---------- world rules ---------- */
+function onPlate(p){return p&&(at(p.y,p.x)==='a'||at(p.y,p.x)==='b')}
+function gateOpen(){return st.gate||onPlate(mate)}
+function blocked(y,x){const c=at(y,x),S=solvedAll();
+  if(c==='#')return true;if(c in OBJ||c==='H'||c==='c')return true;
+  if(c==='A')return !gateOpen()&&!(me.y===y&&me.x===x);
+  if(c in DOORS)return !S.has(DOORS[c]);
+  if(c==='w')return st.p!==roomOf(2)||solvedAll().has(2);
+  if(mate&&mate.x===x&&mate.y===y)return true;
+  return false}
+function step(d){if(modalOpen||me.moving)return;const[dy,dx]={u:[-1,0],d:[1,0],l:[0,-1],r:[0,1]}[d];me.d=d;const ny=me.y+dy,nx=me.x+dx,c=at(ny,nx);
+  if(c==='w'&&st.p===roomOf(2)&&!solvedAll().has(2)){me.x=MAZE_START[1];me.y=MAZE_START[0];me.rx=me.x;me.ry=me.y;say('Бум! Вот такая вот хуйня, Анечка. Обратно ко входу.');sync();return}
+  if(blocked(ny,nx)){bump(c);return}
+  me.x=nx;me.y=ny;me.moving=1;arrive(c)}
+function bump(c){const now=Date.now();if(now-lastBump<500)return;lastBump=now;const S=solvedAll();
+  if(c in OBJ)return openObj(OBJ[c]);
+  if(c==='H')return finale();
+  if(c==='c')return say(['Мяу! Кнопки на полу держат дверь, пока на них кто-то стоит.','Мяу! Макс говорит, что Аня тут самая умная. Я проверю.','Мур. Я спрятал везде загадки, потому что вы мне нравитесь.','Мяу! Если что-то не выйдет, это просто «вот такая вот хуйня, Анечка».'][Math.random()*4|0],3500);
+  if(c==='A')return say(live()?'Дверь откроется, если напарник встанет на кнопку.':'Встань на круглую кнопку слева.');
+  if(c in DOORS&&!S.has(DOORS[c]))return say(['Заперто. Сначала откройте шкатулку.','Заперто. Сначала разберитесь с рычагами.','Заперто. Сначала пройдите тёмный коридор.','Заперто. Сначала сварите зелье.','Последняя дверь. Замок с буквами слева.'][DOORS[c]])}
+function arrive(c){if((c==='a'||c==='b')&&!live()&&!st.gate){st.gate=true;save();say('Щёлк! Дверь открылась. Когда напарник будет рядом, кнопку придётся держать вдвоём.')}
+  if(c==='F'&&st.p===roomOf(2))solve(2);
+  if(me.y===16&&me.x===6&&!solvedAll().has(2))say(st.p===roomOf(2)?'Тёмный коридор. Стены видит только напарник, слушай подсказки!':'Ты видишь стены коридора, а напарник нет. Веди его к рыбке!',3500);
+  st.pos=[me.y,me.x];save();sync()}
+function solve(l){if(solvedAll().has(l))return true;st.solved.push(l);save();sync();hud();
+  const inside=roomOf(l)===st.p;
+  modal(`<h2 class="ok">Открыто!</h2><p>${['Шкатулка открыта, в ней ключ от гостиной.','Рычаги щёлкнули, дверь в коридор открыта.','Пончик нашёл рыбку! Дверь на кухню открыта.','Зелье дружбы готово, дверь наверх открыта.','Последняя дверь открыта. Идите к сердечку!'][l]}</p>
+   ${l<4&&inside?`<p class="muted">${live()?'Напарник увидит это сам.':'Если напарник играет не вживую, скажи ему пароль:'}</p>${live()?'':`<div class="big">${PASS[l].toUpperCase()}</div>`}`:''}`);return false}
+
+/* ---------- presence ---------- */
+function sync(){if(!room)return;room.presence({p:st.p,n:(st.name||'').slice(0,16),x:me.x,y:me.y,d:me.d,s:st.solved.slice(0,5)}).catch(()=>{})}
+function readPeers(peers){let best=null;for(const pp of peers){if(pp.sameTab||pp.kind!=='viewer')continue;const v=pp.presence||{};if((v.p===1||v.p===2)&&Number.isInteger(v.x)&&Number.isInteger(v.y)){if(!best||pp.updatedAt>best.updatedAt)best=pp}}
+  const v=best&&best.presence;
+  if(v&&v.p===st.p&&st.p){say(`Вы оба выбрали игрока ${st.p}. Кому-то нужно нажать «Сменить игрока».`,4000)}
+  const had=!!mate;
+  mate=v&&v.p!==st.p?{p:v.p,n:typeof v.n==='string'?v.n.slice(0,16):'',x:v.x,y:v.y,d:v.d,s:v.s,rx:mate?mate.rx:v.x,ry:mate?mate.ry:v.y}:null;
+  if(mate&&!had)say(`${mate.n||'Напарник'} в домике!`);
+  status();hud()}
+function status(){const el=$('#st');el.innerHTML=`<i class="${mate?'on':''}"></i><span></span>`;el.querySelector('span').textContent=mate?`${mate.n||'Напарник'} рядом`:room?'Ждём напарника':'Играем голосом'}
+
+/* ---------- puzzles ---------- */
+const JARS=[{c:'#ff8fb1',s:'o',d:1,n:'Анин чай'},{c:'#ffd166',s:'q',d:2,n:'Солнце'},{c:'#8ecbff',s:'o',d:3,n:'Небо'},{c:'#ff8fb1',s:'*',d:2,n:'Искра'},{c:'#7ed6b2',s:'q',d:1,n:'Мята'},{c:'#ffd166',s:'*',d:3,n:'Звёздочка'},{c:'#8ecbff',s:'q',d:2,n:'Лёд'},{c:'#7ed6b2',s:'o',d:2,n:'Лист'}];
+const RECIPE=[5,0,4,7];
+const ROUNDS=[{l:['#ffd166','#ff6b8b','#ffd166'],h:3,a:'В'},{l:['#ff6b8b','#ff6b8b','#ffd166'],h:3,a:'Г'},{l:['#ffd166','#ff6b8b','#ff6b8b'],h:1,a:'Б'}];
+let round=0,pot=[];
+function jarSvg(j){const sh=j.s==='o'?'<circle cx="30" cy="30" r="12"/>':j.s==='q'?'<rect x="19" y="19" width="22" height="22" rx="3"/>':'<path d="M30 15l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z"/>';
+  return `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="10" y="6" width="40" height="50" rx="12" fill="#ffffff22" stroke="#ffffff55"/><g fill="${j.c}">${sh}</g><g fill="#fff">${[...Array(j.d)].map((_,i)=>`<circle cx="${30+(i-(j.d-1)/2)*8}" cy="49" r="2.4"/>`).join('')}</g></svg>`}
+const PZ=[
+{name:'Шкатулка',room:()=>`<p>На крышке шесть символов, некоторые светятся. Внизу замок на 4 цифры.</p><div class="syms">${[['☾',1],['♣',0],['♥',1],['✿',1],['☀',0],['★',1]].map(([s,o])=>`<div class="sym ${o?'on':''}">${s}</div>`).join('')}</div><input id="code" inputmode="numeric" maxlength="4" placeholder="• • • •" aria-label="Код"><button class="btn" data-a="code">Открыть</button>`,
+ clue:()=>`<p>Под шкатулкой лежит страница из дневника Пончика:</p><div class="tbl">${[['★',7],['♥',2],['☾',5],['✿',9],['♦',1],['☀',4],['♣',8],['●',3]].map(([s,d])=>`<div>${s}<b>${d}</b></div>`).join('')}</div><p>«Тусклые символы я нарисовал для красоты, они не считаются. Код читай слева направо.»</p>`,
+ hint:'Тот, кто видит крышку, называет только светящиеся символы слева направо, второй переводит их в цифры.'},
+{name:'Лампы и рычаги',room:()=>`<p>Нужно трижды подряд потянуть правильный рычаг. Раунд <b id="rn">1</b> из 3.</p><div id="lampbox"></div><div class="levers">${['А','Б','В','Г'].map(x=>`<button class="lever" data-lv="${x}">${x}</button>`).join('')}</div><div class="dots" id="dots"><i></i><i></i><i></i></div>`,
+ clue:()=>`<p>На стене висит инструкция. Проверяй правила по порядку, первое подходящее и есть ответ:</p><ol class="rules"><li>Если все лампы одного цвета, тяни <b>А</b>.</li><li>Иначе, если розовая лампа ровно одна и она посередине, тяни <b>В</b>.</li><li>Иначе, если на стене больше двух сердечек, тяни <b>Г</b>.</li><li>Во всех остальных случаях тяни <b>Б</b>.</li></ol><p class="muted">Ошибка, и всё начинается с первого раунда.</p>`,
+ hint:'Говорите так: «жёлтая, розовая, жёлтая, сердечек три». Правила проверяйте строго по порядку.'},
+{name:'Тёмный коридор',room:()=>`<p>Это табличка для напарника. Иди в коридор и слушай подсказки.</p>`,
+ clue:()=>`<p>Табличка: «Стены коридора видишь только ты. Веди напарника от входа внизу к рыбке наверху. Врежется, и вернётся ко входу.»</p>`,hint:'Командуйте сериями: «вверх два, вправо один».'},
+{name:'Зелье дружбы',room:()=>`<p>Бросай банки в котёл по одной, нужно четыре в правильном порядке.</p><div class="potrow" id="pot"></div><div class="jars">${JARS.map((j,i)=>`<button class="jar" data-jar="${i}">${jarSvg(j)}${j.n}</button>`).join('')}</div><button class="btn ghost" data-a="potreset">Вылить котёл</button>`,
+ clue:()=>`<p>Рецепт из бабушкиной тетради Пончика:</p><ol class="rules"><li>Первой — единственная банка-звёздочка с тремя точками.</li><li>Второй — розовая банка, но не звёздочка.</li><li>Третьей — квадратная банка, на которой столько же точек, сколько на второй.</li><li>Последней — круглая банка того же цвета, что и третья.</li></ol><p class="muted">Названия на банках смешные, смотрите на цвет, форму и точки.</p>`,
+ hint:'Опишите все банки: цвет, форма, точки. Потом найдите первую и идите по цепочке.'}];
+function openObj(l){const S=solvedAll();
+  if(l===4){if(S.has(4))return say('Дверь уже открыта, идите к сердечку!');return modal(`<span class="tag">Последняя дверь</span><p>Замок из шести букв. Кусочки слова лежат в ваших карманах, часть у тебя, часть у напарника. Сложите их по номерам.</p><input id="fw" maxlength="8" autocomplete="off" placeholder="слово" aria-label="Слово"><button class="btn" data-a="final">Открыть</button>`)}
+  if(S.has(l))return say('Здесь уже всё открыто.');
+  const z=PZ[l],inside=roomOf(l)===st.p;
+  modal(`<span class="tag">${z.name}</span><p class="muted">${inside?'Это видишь только ты. Подсказки у напарника.':'Это подсказка. Сам замок видит только напарник.'}</p>${inside?z.room():z.clue()}
+   ${!inside?`<label for="pw">Пароль от напарника, если играете не вживую</label><input id="pw" autocomplete="off" autocapitalize="none" placeholder="пароль"><button class="btn ghost" data-a="pw" data-l="${l}">Ввести пароль</button>`:''}
+   <details><summary>Подсказка</summary><p>${z.hint}</p></details>`,()=>{if(inside&&l===1){round=0;lamps()}if(inside&&l===3){pot=[];potDraw()}})}
+function lamps(){const r=ROUNDS[round];$('#rn').textContent=round+1;$('#lampbox').innerHTML=`<div class="lamps">${r.l.map(c=>`<div class="lamp" style="background:${c};box-shadow:0 0 22px ${c}"></div>`).join('')}</div><div class="hearts" aria-label="Сердечек: ${r.h}">${'♥'.repeat(r.h)}</div>`;document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('on',i<round))}
+function potDraw(){$('#pot').innerHTML=[0,1,2,3].map(i=>`<div class="slot">${pot[i]!=null?i+1:''}</div>`).join('');document.querySelectorAll('.jar').forEach(b=>b.disabled=pot.includes(+b.dataset.jar))}
+function finale(){modal(`<h2>Все комнаты открыты</h2><div class="big">ВМЕСТЕ</div><div class="note"></div>`,()=>{$('.note').textContent=NOTE})}
+function help(){modal(`<h2>Как играть</h2><p>Кот Пончик запер комнаты своего домика. Пройти можно только вдвоём.</p><p>Откройте игру каждый на своём телефоне и выберите разных игроков. Если вы оба вошли в Claude, вы видите друг друга вживую. Если нет, созвонитесь или пишите в Telegram: пароли помогут двигаться дальше.</p><p>Ходите кнопками со стрелками или клавишами. Чтобы осмотреть предмет, просто упритесь в него. В каждой загадке один видит замок, а другой подсказку. Не показывайте экраны, только словами!</p>`)}
+function pick(){modal(`<h2>Домик Пончика</h2><p>Кот Пончик запер комнаты своего домика, открыть их можно только вдвоём. Откройте игру каждый на своём телефоне и выберите разных игроков.</p><label for="nm">Твоё имя</label><input id="nm" maxlength="16" autocomplete="off" placeholder="Например, Аня"><button class="btn" data-pick="1">Я игрок 1</button><button class="btn ghost" data-pick="2">Я игрок 2</button>`,()=>{$('#nm').value=st.name||'';$('#mc [data-close]').remove()})}
+
+/* ---------- input ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.close!==undefined){closeModal();return}
+  if(b.dataset.pick){st.p=+b.dataset.pick;st.name=$('#nm').value.trim().slice(0,16);const sp=st.p===1?[28,5]:[28,7];if(!st.pos)st.pos=sp;place();save();closeModal();sync();hud();status();say('Подойди к коту Пончику и упрись в него, он подскажет.');return}
+  if(b.id==='help')return help();
+  if(b.id==='swap')return pick();
+  const a=b.dataset.a;
+  if(a==='code'){$('#code').value.replace(/\D/g,'')==='5297'?solve(0):shake($('#code'))}
+  if(b.dataset.lv){if(b.dataset.lv===ROUNDS[round].a){round++;if(round===3){round=0;solve(1)}else lamps()}else{round=0;shake(b);lamps()}}
+  if(b.dataset.jar){pot.push(+b.dataset.jar);potDraw();if(pot.length===4){if(pot.every((x,i)=>x===RECIPE[i]))solve(3);else{shake($('#pot'));setTimeout(()=>{pot=[];potDraw()},500)}}}
+  if(a==='potreset'){pot=[];potDraw()}
+  if(a==='pw'){const l=+b.dataset.l;if(norm($('#pw').value)===PASS[l]){closeModal();solve(l)}else shake($('#pw'))}
+  if(a==='final'){norm($('#fw').value)==='вместе'?(closeModal(),solve(4)):shake($('#fw'))}
+});
+const pad=$('#pad');
+pad.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();held=b.dataset.d;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){};step(held)});
+const release=e=>{held=null;pad.querySelectorAll('.on').forEach(x=>x.classList.remove('on'))};
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>pad.addEventListener(t,release));
+const KEYS={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r',ц:'u',ы:'d',ф:'l',в:'r'};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Enter'){const n=e.target.nextElementSibling;n&&n.tagName==='BUTTON'&&n.click()}return}
+  if(e.key==='Escape'&&modalOpen&&st.p)return closeModal();const k=KEYS[e.key];if(k){e.preventDefault();held=k;step(k)}});
+document.addEventListener('keyup',e=>{if(KEYS[e.key]===held)held=null});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&st.p)closeModal()});
+
+/* ---------- drawing ---------- */
+const cv=$('#view'),cx=cv.getContext('2d');let W=0,H=0,S=0,DPR=1;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=Math.round(Math.max(300,Math.min(innerHeight-250,W*1.3)));cv.style.height=H+'px';cv.width=W*DPR;cv.height=H*DPR;S=W/COLS}
+const roR=new ResizeObserver(resize);roR.observe(cv);
+function zone(y){return y<=2?'top':y<=4?'ante':y<=8?'kitchen':y<=16?'maze':y<=20?'lamps':y<=24?'box':'hall'}
+const FLOOR={top:['#3b2b5e','#433268'],ante:['#7a5a46','#6f513f'],kitchen:['#e9dccb','#d8c6b2'],maze:['#1d1530','#1d1530'],lamps:['#5d4378','#56406f'],box:['#8b5e47','#7f5541'],hall:['#9a6b4f','#8e6248']};
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)}
+function tile(y,x,t){const c=at(y,x),px=x*S,py=y*S,z=zone(y),Sd=solvedAll();
+  const fl=FLOOR[z][(x+y)%2];
+  if(c==='#'){cx.fillStyle='#5b3c52';cx.fillRect(px,py,S,S);cx.fillStyle='#7b5068';cx.fillRect(px,py,S,S*.62);return}
+  cx.fillStyle=fl;cx.fillRect(px,py,S,S);
+  if(z==='hall'||z==='box'||z==='ante'){cx.strokeStyle='#00000022';cx.lineWidth=1;cx.beginPath();cx.moveTo(px,py+S/2);cx.lineTo(px+S,py+S/2);cx.stroke()}
+  if(z==='box'&&x>=2&&x<=10&&y===23&&c==='.'){cx.fillStyle='#ff8fb155';cx.fillRect(px,py+S*.15,S,S*.7)}
+  if(z==='top'&&(x*7+y*3)%5===0){cx.fillStyle='#fff8';cx.fillRect(px+S*.3,py+S*.4,2,2)}
+  if(c==='w'&&st.p!==roomOf(2)){cx.fillStyle='#0d0816';rr(px+1,py+1,S-2,S-2,S*.2);cx.fill();cx.fillStyle='#2b2140';cx.fillRect(px+S*.15,py+S*.12,S*.7,S*.12)}
+  if(c==='F'){cx.fillStyle='#8ecbff';cx.beginPath();cx.ellipse(px+S*.45,py+S/2,S*.26,S*.14,0,0,7);cx.fill();cx.beginPath();cx.moveTo(px+S*.68,py+S/2);cx.lineTo(px+S*.85,py+S*.36);cx.lineTo(px+S*.85,py+S*.64);cx.fill();cx.fillStyle='#1d1530';cx.fillRect(px+S*.3,py+S*.45,3,3)}
+  if(c==='a'||c==='b'){const on=onPlate(mate)&&mate.x===x&&mate.y===y||me.x===x&&me.y===y;cx.fillStyle=on?'#7ed6b2':'#c9b3d6';cx.beginPath();cx.ellipse(px+S/2,py+S/2,S*.34,S*.26,0,0,7);cx.fill();cx.fillStyle=on?'#4fae8a':'#8f7aa3';cx.beginPath();cx.ellipse(px+S/2,py+S*.46,S*.24,S*.16,0,0,7);cx.fill()}
+  if(c==='A'||c in DOORS){const open=c==='A'?gateOpen()||(me.x===x&&me.y===y):Sd.has(DOORS[c]);
+    if(open){cx.fillStyle='#00000033';cx.fillRect(px,py,S,S*.2)}else{cx.fillStyle='#8a4e3a';rr(px+S*.08,py,S*.84,S,4);cx.fill();cx.fillStyle='#6d3b2c';cx.fillRect(px+S*.48,py,S*.04,S);cx.fillStyle='#ffc857';cx.beginPath();cx.arc(px+S*.68,py+S*.55,S*.07,0,7);cx.fill()}}
+  if(c==='1'){cx.fillStyle='#a8673f';rr(px+S*.12,py+S*.3,S*.76,S*.55,5);cx.fill();cx.fillStyle='#c98450';rr(px+S*.12,py+S*.22,S*.76,S*.22,5);cx.fill();cx.fillStyle='#ffc857';cx.fillRect(px+S*.45,py+S*.4,S*.1,S*.16)}
+  if(c==='2'){cx.fillStyle='#3a2b4f';rr(px+S*.08,py+S*.25,S*.84,S*.5,5);cx.fill();['#ffd166','#ff6b8b','#ffd166'].forEach((k,i)=>{cx.fillStyle=k;cx.beginPath();cx.arc(px+S*(.27+i*.23),py+S*.5,S*.09,0,7);cx.fill()})}
+  if(c==='3'){cx.fillStyle='#8a5a44';cx.fillRect(px+S*.46,py+S*.5,S*.08,S*.42);cx.fillStyle='#f3d9b8';rr(px+S*.14,py+S*.18,S*.72,S*.4,4);cx.fill();cx.fillStyle='#5a3a2a';cx.fillRect(px+S*.24,py+S*.3,S*.5,2);cx.fillRect(px+S*.24,py+S*.4,S*.36,2)}
+  if(c==='4'){cx.fillStyle='#2b2233';cx.beginPath();cx.ellipse(px+S/2,py+S*.6,S*.38,S*.3,0,0,7);cx.fill();cx.fillStyle=Sd.has(3)?'#ff8fb1':'#7ed6b2';cx.beginPath();cx.ellipse(px+S/2,py+S*.45,S*.3,S*.12,0,0,7);cx.fill();
+    for(let i=0;i<3;i++){cx.fillStyle='#ffffff88';cx.beginPath();cx.arc(px+S*(.35+i*.15),py+S*(.3-((t/700+i*.3)%1)*.25),S*.04,0,7);cx.fill()}}
+  if(c==='z'){cx.fillStyle='#3a2b4f';rr(px+S*.18,py+S*.2,S*.64,S*.66,6);cx.fill();cx.fillStyle='#ffc857';cx.font=`700 ${S*.32}px Comfortaa,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('АБ',px+S/2,py+S*.54)}
+  if(c==='H')heart(px+S/2,py+S*.55,S*.42+Math.sin(t/300)*S*.03);
+  if(c==='c')cat(px+S/2,py+S*.6,t)}
+function heart(x,y,r){if(r<=0)return;cx.fillStyle='#ff6b8b';cx.beginPath();cx.moveTo(x,y+r*.7);cx.bezierCurveTo(x-r*1.2,y-r*.1,x-r*.6,y-r*1,x,y-r*.4);cx.bezierCurveTo(x+r*.6,y-r*1,x+r*1.2,y-r*.1,x,y+r*.7);cx.fill()}
+function cat(x,y,t){const s=S;cx.fillStyle='#f2a65a';cx.beginPath();cx.ellipse(x,y+s*.08,s*.26,s*.2,0,0,7);cx.fill();cx.beginPath();cx.arc(x,y-s*.16,s*.18,0,7);cx.fill();
+  cx.beginPath();cx.moveTo(x-s*.16,y-s*.24);cx.lineTo(x-s*.14,y-s*.42);cx.lineTo(x-s*.02,y-s*.3);cx.moveTo(x+s*.16,y-s*.24);cx.lineTo(x+s*.14,y-s*.42);cx.lineTo(x+s*.02,y-s*.3);cx.fill();
+  cx.strokeStyle='#f2a65a';cx.lineWidth=s*.08;cx.lineCap='round';cx.beginPath();cx.moveTo(x+s*.22,y+s*.14);cx.quadraticCurveTo(x+s*.45,y+s*.1+Math.sin(t/400)*s*.08,x+s*.38,y-s*.12);cx.stroke();
+  cx.fillStyle='#2a1c3b';cx.fillRect(x-s*.08,y-s*.18,2.5,2.5);cx.fillRect(x+s*.06,y-s*.18,2.5,2.5)}
+function person(o,p,t,label){const x=(o.rx+.5)*S,y=(o.ry+.5)*S,s=S,bob=o.moving||o.mv?Math.sin(t/70)*s*.04:0;
+  cx.fillStyle='#00000040';cx.beginPath();cx.ellipse(x,y+s*.36,s*.26,s*.09,0,0,7);cx.fill();
+  cx.fillStyle=p===1?'#6aa8ff':'#ff7aa2';rr(x-s*.22,y-s*.02+bob,s*.44,s*.36,s*.14);cx.fill();
+  cx.fillStyle='#ffe0c7';cx.beginPath();cx.arc(x,y-s*.18+bob,s*.22,0,7);cx.fill();
+  cx.fillStyle=p===1?'#4a3326':'#6b3a2e';cx.beginPath();cx.arc(x,y-s*.24+bob,s*.23,Math.PI*1.05,Math.PI*1.95);cx.fill();
+  if(p===2){cx.beginPath();cx.arc(x,y-s*.46+bob,s*.1,0,7);cx.fill();cx.fillRect(x-s*.24,y-s*.26+bob,s*.07,s*.3);cx.fillRect(x+s*.17,y-s*.26+bob,s*.07,s*.3)}
+  if(o.d!=='u'){const ox=o.d==='l'?-s*.06:o.d==='r'?s*.06:0;cx.fillStyle='#2a1c3b';cx.fillRect(x-s*.09+ox,y-s*.18+bob,2.5,3);cx.fillRect(x+s*.07+ox,y-s*.18+bob,2.5,3);cx.fillStyle='#ff8fb177';cx.beginPath();cx.arc(x-s*.13+ox,y-s*.1+bob,s*.04,0,7);cx.arc(x+s*.13+ox,y-s*.1+bob,s*.04,0,7);cx.fill()}
+  if(label){cx.font=`800 ${Math.max(11,s*.3)}px Nunito,sans-serif`;cx.textAlign='center';cx.textBaseline='bottom';cx.lineWidth=3;cx.strokeStyle='#1b1226';cx.strokeText(label,x,y-s*.5+bob);cx.fillStyle='#fff';cx.fillText(label,x,y-s*.5+bob)}}
+let lastT=0,camY=0;
+function frame(t){const dt=Math.min(50,t-lastT);lastT=t;
+  const sp=dt/140;
+  if(me.moving){const dx=me.x-me.rx,dy=me.y-me.ry,dd=Math.hypot(dx,dy);if(dd<=sp){me.rx=me.x;me.ry=me.y;me.moving=0;if(held&&!modalOpen)step(held)}else{me.rx+=dx/dd*sp;me.ry+=dy/dd*sp}}
+  if(mate){const dx=mate.x-mate.rx,dy=mate.y-mate.ry,dd=Math.hypot(dx,dy);mate.mv=dd>.02;if(dd>3){mate.rx=mate.x;mate.ry=mate.y}else if(dd<=sp){mate.rx=mate.x;mate.ry=mate.y}else{mate.rx+=dx/dd*sp;mate.ry+=dy/dd*sp}}
+  if(W){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='#1b1226';cx.fillRect(0,0,W,H);
+    const target=Math.max(0,Math.min(ROWS*S-H,(me.ry+.5)*S-H*.55));camY+=(target-camY)*Math.min(1,dt/120);
+    cx.save();cx.translate(0,-Math.round(camY));const y0=Math.max(0,Math.floor(camY/S)),y1=Math.min(ROWS-1,Math.ceil((camY+H)/S));
+    for(let y=y0;y<=y1;y++)for(let x=0;x<COLS;x++)tile(y,x,t);
+    if(zone(me.y)==='maze'&&st.p===roomOf(2)&&!solvedAll().has(2)){const g=cx.createRadialGradient((me.rx+.5)*S,(me.ry+.5)*S,S*.8,(me.rx+.5)*S,(me.ry+.5)*S,S*3.2);g.addColorStop(0,'#0000');g.addColorStop(1,'#000c');cx.fillStyle=g;cx.fillRect(0,10*S,W,7*S)}
+    if(mate)person(mate,mate.p,t,mate.n||'напарник');
+    if(st.p)person(me,st.p,t,'ты');
+    cx.restore()}
+  requestAnimationFrame(frame)}
+
+function place(){const p=st.pos||[28,st.p===2?7:5];me.y=p[0];me.x=p[1];if(blocked(me.y,me.x)&&at(me.y,me.x)!=='A'){me.y=28;me.x=st.p===2?7:5}me.rx=me.x;me.ry=me.y}
+function hud(){const S2=solvedAll(),mine=[0,1,2].filter(l=>S2.has(l)&&roomOf(l)!==st.p).map(l=>PIECES[l]);
+  $('#bar').innerHTML=`<span class="lbl">Кусочки слова у тебя:</span>${mine.length?mine.map(x=>`<span class="piece">${x.t}<small>№${x.n}</small></span>`).join(''):'<span class="lbl">пока нет</span>'}`;
+  const w=$('#who');w.textContent=st.p?`${st.name||'Игрок '+st.p} · игрок ${st.p}`:''}
+
+try{const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#2a1c3b');tg.setBackgroundColor&&tg.setBackgroundColor('#2a1c3b');tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}}catch(e){}
+resize();place();hud();status();requestAnimationFrame(frame);
+if(!st.p)pick();
+(async()=>{try{room=window.claude?await window.claude.use('room'):null}catch(e){room=null}
+  if(!room){status();return}
+  room.onPeers(ch=>readPeers(ch.peers),()=>{room=null;mate=null;status();hud()});
+  room.onConnection(()=>status());sync();status()})();
+setInterval(()=>{if(mate)hud()},1500);
+}
+</script>
+</body>
+</html>
