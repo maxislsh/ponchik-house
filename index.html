@@ -78,6 +78,8 @@ details{margin-top:10px}
 .star.lit{background:#ffc857;color:#3a2400;box-shadow:0 0 18px #ffc857}
 .pol{background:#fff;padding:8px 8px 6px;border-radius:6px;box-shadow:0 10px 24px -10px #000;color:#4a2b20;font:700 14px/1.3 Comfortaa,sans-serif;text-align:center}.pol img{display:block;width:100%;border-radius:3px;margin-bottom:6px}.pol .ph{aspect-ratio:4/3;display:grid;place-items:center;background:#ffe1e8;color:#ff6b8b;font-size:48px;border-radius:3px;margin-bottom:6px}
 .pols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start;width:100%;position:relative;z-index:2}.pols .pol{font-size:10px;padding:4px 4px 3px}
+.q2{font:700 20px/1.25 Comfortaa,sans-serif;margin:0 0 6px}.step{font-weight:800;margin:12px 0 6px}.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.opt{font:700 15px Nunito,sans-serif;color:var(--ink);background:var(--bg2);border:2px solid var(--line);border-radius:14px;min-height:50px;padding:8px;cursor:pointer}.opt[aria-pressed=true]{border-color:var(--rose);background:#5a2d4a}.btn:disabled{opacity:.4}
+.ans{background:var(--bg2);border-radius:14px;padding:10px 12px;margin:8px 0}.gard{margin-top:14px;font-size:14px;color:var(--soft)}.gard svg{width:100%;display:block;margin-bottom:6px}.menu.new::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--rose);margin-left:6px;vertical-align:middle}
 .coupons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;position:relative;z-index:2}
 .cp{aspect-ratio:3/4;border:0;border-radius:16px;background:linear-gradient(160deg,#ff9ebb,#ff6b8b);color:#fff;font:800 30px Comfortaa,sans-serif;cursor:pointer;box-shadow:0 10px 20px -10px #000}
 .cp[disabled]{opacity:.45}.cpopen{background:#fff8ec;color:#4a2b20;border-radius:20px;padding:18px;text-align:center;position:relative;z-index:2;width:100%;border:3px dashed #ff6b8b}
@@ -208,13 +210,13 @@ function solve(l){if(solvedAll().has(l))return true;st.solved.push(l);save();syn
    ${(l<4||l===6)&&inside?`<p class="muted">${live()?'Напарник увидит это сам.':'Если напарник играет не вживую, скажи ему пароль:'}</p>${live()?'':`<div class="big">${PASS[l].toUpperCase()}</div>`}`:''}`);return false}
 
 /* ---------- presence ---------- */
-function payload(){return{p:st.p,n:(st.name||'').slice(0,16),x:me.x,y:me.y,d:me.d,s:st.solved.slice(0,8),h:st.h.slice(0,20),e:me.e,o:st.o|0}}
-function sync(){if(mq&&mq.connected&&st.p){try{mq.publish(mq.base+st.p,JSON.stringify(Object.assign(payload(),{id:myId,ts:Date.now()})),{qos:0,retain:true})}catch(e){}}if(!room)return;room.presence({p:st.p,n:(st.name||'').slice(0,16),x:me.x,y:me.y,d:me.d,s:st.solved.slice(0,8),h:st.h.slice(0,20),e:me.e,o:st.o|0}).catch(()=>{})}
+function payload(){return{p:st.p,n:(st.name||'').slice(0,16),x:me.x,y:me.y,d:me.d,s:st.solved.slice(0,8),h:st.h.slice(0,20),e:me.e,o:st.o|0,q:Object.fromEntries(Object.entries(st.q||{}).sort().slice(-30))}}
+function sync(){if(mq&&mq.connected&&st.p){try{mq.publish(mq.base+st.p,JSON.stringify(Object.assign(payload(),{id:myId,ts:Date.now()})),{qos:0,retain:true})}catch(e){}}if(!room)return;room.presence({p:st.p,n:(st.name||'').slice(0,16),x:me.x,y:me.y,d:me.d,s:st.solved.slice(0,8),h:st.h.slice(0,20),e:me.e,o:st.o|0,q:Object.fromEntries(Object.entries(st.q||{}).sort().slice(-30))}).catch(()=>{})}
 function readPeers(peers){let best=null;for(const pp of peers){if(pp.sameTab||pp.kind!=='viewer')continue;const v=pp.presence||{};if((v.p===1||v.p===2)&&Number.isInteger(v.x)&&Number.isInteger(v.y)){if(!best||pp.updatedAt>best.updatedAt)best=pp}}
   const v=best&&best.presence;
   if(v&&v.p===st.p&&st.p){say(`Вы оба выбрали игрока ${st.p}. Кому-то нужно нажать «Сменить игрока».`,4000)}
   const had=!!mate;
-  mate=v&&v.p!==st.p?mateLast={p:v.p,n:typeof v.n==='string'?v.n.slice(0,16):'',x:v.x,y:v.y,d:v.d,s:v.s,h:v.h,o:v.o|0,e:typeof v.e==='number'?v.e:0,rx:mate?mate.rx:v.x,ry:mate?mate.ry:v.y}:null;
+  mate=v&&v.p!==st.p?mateLast={p:v.p,n:typeof v.n==='string'?v.n.slice(0,16):'',x:v.x,y:v.y,d:v.d,s:v.s,h:v.h,q:v.q,o:v.o|0,e:typeof v.e==='number'?v.e:0,rx:mate?mate.rx:v.x,ry:mate?mate.ry:v.y}:null;
   if(mate&&!had)say(`${mate.n||'Напарник'} в домике!`);
   status();hud();checkMirror()}
 function mqConnect(){if(room||!window.mqtt||!st.code)return status();try{mq&&mq.end(true)}catch(e){}mate=null;mateLast=null;
@@ -223,13 +225,74 @@ function mqConnect(){if(room||!window.mqtt||!st.code)return status();try{mq&&mq.
   mq.on('message',(tp,buf)=>{let v;try{v=JSON.parse(String(buf))}catch(e){return}if(!v||typeof v!=='object'||v.id===myId)return;
     if(!((v.p===1||v.p===2)&&Number.isInteger(v.x)&&Number.isInteger(v.y)&&v.y>=0&&v.y<ROWS&&v.x>=0&&v.x<COLS))return;
     if(v.p===st.p){if(Math.abs(Date.now()-(+v.ts||0))<15000)say(`Вы оба выбрали игрока ${st.p}. Кому-то нужно нажать «Сменить игрока».`,4000);return}
-    const m={p:v.p,n:typeof v.n==='string'?v.n.slice(0,16):'',x:v.x,y:v.y,d:typeof v.d==='string'?v.d:'d',s:v.s,h:v.h,o:v.o|0,e:typeof v.e==='number'?v.e:0};
+    const m={p:v.p,n:typeof v.n==='string'?v.n.slice(0,16):'',x:v.x,y:v.y,d:typeof v.d==='string'?v.d:'d',s:v.s,h:v.h,q:v.q,o:v.o|0,e:typeof v.e==='number'?v.e:0};
     mateLast=m;const fresh=Math.abs(Date.now()-(+v.ts||0))<15000;
     if(fresh){const had=!!mate;m.rx=mate?mate.rx:m.x;m.ry=mate?mate.ry:m.y;mate=m;mateTs=Date.now();if(!had)say(`${m.n||'Напарник'} в домике!`)}
     status();hud();checkMirror()})}
 setInterval(()=>{if(mq&&!room){if(mate&&Date.now()-mateTs>12000){mate=null;status()}sync()}},3000);
 function status(){const el=$('#st');el.innerHTML=`<i class="${mate?'on':''}"></i><span></span>`;el.querySelector('span').textContent=mate?`${mate.n||'Напарник'} рядом`:room?'Ждём напарника':mq?(mq.connected?`Комната ${st.code}: ждём напарника`:'Подключаемся…'):'Играем голосом'}
 
+const QS=[
+["Идеальный вечер вдвоём — это…",["Фильм и плед","Прогулка","Ужин где-то","Игры дома"]],
+["Что ты выберешь на завтрак?",["Сырники","Яичница","Блинчики","Только кофе"]],
+["Куда бы ты поехал(а) прямо сейчас?",["К морю","В горы","В большой город","В домик в лесу"]],
+["Какое время года твоё?",["Зима","Весна","Лето","Осень"]],
+["Как ты лучше всего отдыхаешь?",["Сплю","Гуляю","Смотрю сериал","Встречаюсь с друзьями"]],
+["Если бы у нас был питомец, это…",["Кот","Собака","Хомяк","Попугай"]],
+["Что тебя быстрее всего порадует?",["Сюрприз","Объятия","Вкусняшка","Тёплые слова"]],
+["Твоя суперсила была бы…",["Телепортация","Читать мысли","Останавливать время","Летать"]],
+["Что ты закажешь в кафе?",["Пиццу","Суши","Бургер","Пасту"]],
+["Ты скорее…",["Сова","Жаворонок","Как получится","Вечно сонный котик"]],
+["Лучший подарок для тебя —",["Впечатление","Что-то полезное","Сделанное своими руками","Цветы"]],
+["Какой фильм ты включишь в плохое настроение?",["Комедию","Мультик","Романтику","Что-то страшное"]],
+["Что ты делаешь, когда грустно?",["Ем сладкое","Пишу тебе","Слушаю музыку","Сплю"]],
+["Какой напиток твой?",["Чай","Кофе","Какао","Лимонад"]],
+["Что важнее в свидании?",["Место","Разговоры","Еда","Сюрприз"]],
+["Куда бы ты пошёл(шла) в выходной?",["На выставку","В парк","В кино","Никуда, домой"]],
+["Твоя любимая сладость?",["Шоколад","Мороженое","Торт","Мармелад"]],
+["Как ты больше любишь общаться на расстоянии?",["Голосовые","Видео","Переписка","Мемы"]],
+["Если бы мы открыли что-то вместе, это…",["Кофейня","Цветочная лавка","Книжный","Котокафе"]],
+["Что ты первым заметил(а) во мне?",["Улыбку","Глаза","Голос","Юмор"]],
+["Наше лучшее совместное занятие —",["Болтать","Гулять","Готовить","Валяться"]],
+["Какую музыку ты включишь в дороге?",["Поп","Рок","Рэп","Что-то спокойное"]],
+["Что ты выберешь на необитаемый остров?",["Меня","Телефон","Нож","Много еды"]],
+["Какой из нас лучше готовит?",["Я","Ты","Оба","Доставка готовит"]],
+["Кто первым пишет «спокойной ночи»?",["Я","Ты","Одновременно","Засыпаем раньше"]],
+["Идеальная погода —",["Солнце","Снег","Дождь за окном","Тёплый ветер"]],
+["Какая у тебя тайная слабость?",["Мемы","Шопинг","Сериалы","Еда ночью"]],
+["Если бы был свободный день только для себя…",["Спа","Игры","Книга","Спорт"]],
+["Как ты мириться предпочитаешь?",["Поговорить","Обнять","Вкусняшка","Подождать"]],
+["Любимый цвет из этих?",["Розовый","Голубой","Зелёный","Жёлтый"]],
+["Что бы ты выбрал(а): лето навсегда или зима навсегда?",["Лето","Зиму","Весну","Осень"]],
+["Кем бы ты был(а) в сказке?",["Принцесса/принц","Дракон","Волшебник","Кот в сапогах"]],
+["Самое уютное место —",["Кровать","Кухня","Кафе","Где ты рядом"]],
+["На что ты потратишь внезапный миллион?",["Путешествия","Квартира","Подарки близким","Отложу"]],
+["Как бы ты назвал(а) нашего будущего кота?",["Пончик","Персик","Барсик","Котлета"]],
+["Что ты чаще всего мне говоришь?",["Люблю","Ты где?","Купи поесть","Смотри мем"]],
+["Какое свидание мы должны устроить следующим?",["Пикник","Каток","Квест","Готовим вместе"]],
+["Чего ты боишься больше всего?",["Пауков","Высоты","Темноты","Остаться без еды"]],
+["Твой любимый звук?",["Дождь","Море","Мурчание","Мой смех"]],
+["Что ты делаешь первым делом утром?",["Телефон","Умываюсь","Кофе","Лежу ещё 5 минут"]]];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dayNum=k=>Math.round((new Date(k+'T12:00:00')-new Date('2026-12-11T12:00:00'))/864e5);
+const qOf=k=>QS[((dayNum(k)*7)%QS.length+QS.length)%QS.length];
+function mateQ(){const m=known(),o={};if(m&&m.q&&typeof m.q==='object')for(const[k,v]of Object.entries(m.q)){if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&Number.isInteger(v.s)&&Number.isInteger(v.g)&&v.s>=0&&v.s<4&&v.g>=0&&v.g<4)o[k]={s:v.s,g:v.g}}return o}
+function garden(){const mq2=mateQ(),my=st.q||{};let pts=0,days=0;for(const k of Object.keys(my)){const a=my[k],b=mq2[k];if(!b)continue;days++;pts+=(a.g===b.s)+(b.g===a.s)+(a.s===b.s?1:0)}return{pts,days}}
+const qpick={s:null,g:null};
+function dailyQ(){const k=today(),[q,o]=qOf(k),mine=(st.q||{})[k],his=mateQ()[k],P=(known()&&known().n)||(st.p===1?'Аня':'Макс'),gd=garden();
+  let h=`<span class="tag">Вопрос дня · ${k.split('-').reverse().slice(0,2).join('.')}</span><p class="q2">${esc(q)}</p>`;
+  if(!mine){h+=`<div class="step">1. Твой ответ</div><div class="opts">${o.map((x,i)=>`<button class="opt" data-qk="s" data-i="${i}" aria-pressed="${qpick.s===i}">${esc(x)}</button>`).join('')}</div>
+    <div class="step">2. Угадай, что ответит ${esc(P)}</div><div class="opts">${o.map((x,i)=>`<button class="opt" data-qk="g" data-i="${i}" aria-pressed="${qpick.g===i}">${esc(x)}</button>`).join('')}</div>
+    <button class="btn" data-a="qsend" ${qpick.s===null||qpick.g===null?'disabled':''}>Ответить</button>`}
+  else if(!his){h+=`<p>Ты ответил(а): <b>${esc(o[mine.s])}</b>.</p><p class="muted">Ждём, когда ответит ${esc(P)}. Результат появится здесь сам, можно закрыть и заглянуть позже.</p>`}
+  else{const a=mine,b=his,h1=a.g===b.s,h2=b.g===a.s,same=a.s===b.s;
+    h+=`<div class="ans"><b>Ты:</b> ${esc(o[a.s])}<br><span class="muted">угадывал(а) «${esc(o[a.g])}» · ${h1?'<span class="ok">угадал(а)! ✿</span>':'мимо'}</span></div>
+    <div class="ans"><b>${esc(P)}:</b> ${esc(o[b.s])}<br><span class="muted">угадывал(а) «${esc(o[b.g])}» · ${h2?'<span class="ok">угадал(а)! ✿</span>':'мимо'}</span></div>
+    ${same?'<p class="ok">Вы ответили одинаково: на одной волне! ✿</p>':''}<p class="muted">Завтра будет новый вопрос.</p>`}
+  h+=`<div class="gard">${gardenSvg(gd.pts)}<div>В садике на крыше <b>${gd.pts}</b> ${gd.pts%10===1&&gd.pts%100!==11?'цветок':gd.pts%10>=2&&gd.pts%10<=4&&(gd.pts%100<10||gd.pts%100>=20)?'цветка':'цветов'}. Дней вместе с вопросами: ${gd.days}.</div></div>`;
+  modal(h)}
+function gardenSvg(n){let f='';for(let i=0;i<Math.min(n,40);i++){const x=8+((i*37)%184),y=58-((i*13)%18),c=['#ff6b8b','#ffc857','#ff9ebb','#c48cff','#fff'][i%5];f+=`<path d="M${x} ${y+14}v-12" stroke="#4f9a6a" stroke-width="2"/><circle cx="${x}" cy="${y}" r="4.5" fill="${c}"/><circle cx="${x}" cy="${y}" r="1.8" fill="#ffc857"/>`}
+  return `<svg viewBox="0 0 200 80" aria-hidden="true"><rect width="200" height="80" rx="12" fill="#1c2547"/><rect y="66" width="200" height="14" fill="#2f5a45"/>${f}${n?'':'<text x="100" y="44" text-anchor="middle" fill="#c9b3d6" font-size="11">Пока пусто, ответьте на вопрос дня</text>'}</svg>`}
 /* ---------- sound ---------- */
 let AC=null,musT=null;
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
@@ -305,7 +368,7 @@ function finale(){closeModal();modalOpen=true;held=null;const f=$('#fin');if(!st
   $('#env').onclick=()=>{const e=$('#env');if(e.classList.contains('open'))return;e.classList.add('open');$('#tap').remove();hearts(40);
     setTimeout(()=>{e.remove();$('.fintitle').remove();const box=$('.finin');box.insertAdjacentHTML('beforeend',`${mins?`<div class="stats2">Вы прошли домик за ${mins} мин и нашли ${hn} из ${HEARTS.length} сердечек${hn===HEARTS.length?'. Все!':''}</div>`:''}<div class="letter" id="let">${PHOTOS[0]?`<div class="pol" style="float:right;width:42%;margin:0 0 8px 10px;transform:rotate(3deg)"><img alt="" src="${PHOTOS[0]}"></div>`:''}${LETTER.join('')}</div>${CREW}<div class="finbtns"><button class="btn" id="more">Ещё сердечек</button><button class="btn ghost" id="finx">Закрыть</button></div>`);
       requestAnimationFrame(()=>$('#let').classList.add('on'));const ps=[...document.querySelectorAll('#let p')];ps.forEach((p,i)=>setTimeout(()=>{p.classList.add('on');if(i===5)hearts(30)},600+i*1300));setTimeout(()=>$('.crew').classList.add('on'),600+ps.length*1300);
-      $('#more').onclick=()=>hearts(40);$('#finx').onclick=()=>{f.classList.remove('on');f.innerHTML='';modalOpen=false;setTimeout(()=>say('Это ещё не всё! Над сердечком открылась дверь: вторая глава ждёт.',5000),300)}},750)}}
+      $('#more').onclick=()=>hearts(40);$('#finx').onclick=()=>{f.classList.remove('on');f.innerHTML='';modalOpen=false;setTimeout(()=>say('Это ещё не всё! Над сердечком открылась дверь во вторую главу, а в Меню появился «Вопрос дня».',5500),300)}},750)}}
 function help(){modal(`<h2>Как играть</h2><p>Кот Пончик запер комнаты своего домика. Пройти можно только вдвоём.</p><p>Откройте игру каждый на своём телефоне и выберите разных игроков. Если вы оба вошли в Claude, вы видите друг друга вживую. Если нет, созвонитесь или пишите в Telegram: пароли помогут двигаться дальше.</p><p>Ходите кнопками со стрелками или клавишами. Чтобы осмотреть предмет, просто упритесь в него. По домику спрятаны 18 сердечек (за них открываются наряды), а в гостиной катается пылесос Жужа: не попадайтесь ему! Пончика можно гладить, просто нажмите на него. После первой главы откроется вторая, с подарком в конце. В каждой загадке один видит замок, а другой подсказку. Не показывайте экраны, только словами!</p>`)}
 function pick(){modal(`<h2>Домик Пончика</h2><p>Кот Пончик запер комнаты своего домика, открыть их можно только вдвоём. Откройте игру каждый на своём телефоне и выберите разных игроков.</p><label for="nm">Твоё имя</label><input id="nm" maxlength="16" autocomplete="off" placeholder="Например, Аня">${window.claude?'':`<label for="rc">Код вашей комнаты</label><div class="row"><input id="rc" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="например, anya-1234"><button class="btn ghost" data-a="gen">Придумать</button></div><p class="muted">Введите одинаковый код на обоих телефонах, и вы окажетесь в одном домике и увидите друг друга. Без кода тоже можно, тогда играете голосом.</p><button class="btn ghost" data-a="share" style="min-height:44px;font-size:15px">Отправить код Ане в Telegram</button>`}<button class="btn" data-pick="1">Я Макс (игрок 1)</button><button class="btn ghost" data-pick="2">Я Аня (игрок 2)</button>`,()=>{$('#nm').value=st.name||'';if($('#rc'))$('#rc').value=st.code||'';$('#mc [data-close]').remove()})}
 
@@ -314,8 +377,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.close!==undefined){closeModal();return}
   if(b.dataset.pick){st.p=+b.dataset.pick;if(!st.t0)st.t0=Date.now();st.name=$('#nm').value.trim().slice(0,16);if($('#rc')){const nc=$('#rc').value.trim().toLowerCase().replace(/[^a-zа-яё0-9-]/g,'').slice(0,20);if(nc!==st.code){st.code=nc;save();setTimeout(mqConnect,0)}}const sp=st.p===1?[SPAWN_Y,5]:[SPAWN_Y,7];if(!st.pos)st.pos=sp;place();save();closeModal();sync();hud();status();say('Подойди к коту Пончику и упрись в него, он подскажет.');return}
   if(b.id==='love'){me.e=Date.now();sync();sfx('love');if(!live())say('Сердечко отправлено в воздух. Когда напарник рядом, он его увидит.');return}
-  if(b.id==='menu')return modal(`<h2>Меню</h2><div class="mlist"><button class="btn" id="help">Как играть</button><button class="btn ghost" id="swap">Игрок, имя и код комнаты</button><button class="btn ghost" data-a="outfits">Наряды (♥ ${heartsAll().size})</button><div class="row" style="display:flex;gap:8px"><button class="btn ghost" data-a="mus">Музыка: ${st.music===false?'выкл':'вкл'}</button><button class="btn ghost" data-a="snd">Звуки: ${st.sfx===false?'выкл':'вкл'}</button></div><button class="btn ghost" id="reset">Начать заново</button></div>${st.code?`<p class="muted" style="margin-top:12px">Код комнаты: ${esc(st.code)}</p>`:''}`);
+  if(b.id==='menu')return modal(`<h2>Меню</h2><div class="mlist">${solvedAll().has(4)?`<button class="btn" data-a="daily">💌 Вопрос дня${(st.q||{})[today()]?'':' · новый!'}</button>`:''}<button class="btn ${solvedAll().has(4)?'ghost':''}" id="help">Как играть</button><button class="btn ghost" id="swap">Игрок, имя и код комнаты</button><button class="btn ghost" data-a="outfits">Наряды (♥ ${heartsAll().size})</button><div class="row" style="display:flex;gap:8px"><button class="btn ghost" data-a="mus">Музыка: ${st.music===false?'выкл':'вкл'}</button><button class="btn ghost" data-a="snd">Звуки: ${st.sfx===false?'выкл':'вкл'}</button></div><button class="btn ghost" id="reset">Начать заново</button></div>${st.code?`<p class="muted" style="margin-top:12px">Код комнаты: ${esc(st.code)}</p>`:''}`);
   if(b.dataset.a==='outfits')return modal(`<h2>Наряды</h2><p class="muted">Открываются за найденные сердечки. Напарник тоже видит твой наряд.</p><div class="mlist">${OUTFITS.map((o,i)=>`<button class="btn ${st.o===i?'':'ghost'}" data-a="outfit" data-i="${i}">${o.n}${heartsAll().size<o.need?` · нужно ♥ ${o.need}`:st.o===i?' · надет':''}</button>`).join('')}</div>`);
+  if(b.dataset.a==='daily')return dailyQ();
+  if(b.dataset.qk){qpick[b.dataset.qk]=+b.dataset.i;sfx('click');return dailyQ()}
+  if(b.dataset.a==='qsend'){st.q=st.q||{};st.q[today()]={s:qpick.s,g:qpick.g};qpick.s=qpick.g=null;save();sync();sfx('love');return dailyQ()}
   if(b.id==='help')return help();
   if(b.id==='swap')return pick();
   if(b.id==='reset')return modal(`<h2>Начать заново?</h2><p>Весь прогресс, кусочки слова и найденные сердечки сбросятся, и вы снова окажетесь в холле.</p>${mq?'<p class="muted">Игра придумает новый код комнаты. Отправь его Ане, и пусть она тоже нажмёт «Начать заново» или просто введёт новый код.</p>':'<p class="muted">Пусть напарник тоже нажмёт «Начать заново».</p>'}<button class="btn" data-a="doreset">Да, начать заново</button>`);
@@ -381,6 +447,7 @@ function tile(y,x,t){const c=at(y,x),px=x*S,py=y*S,z=zone(y),Sd=solvedAll();
   if(c==='m'){const on=(me.x===x&&me.y===y)||(mate&&mate.x===x&&mate.y===y)||Sd.has(5);cx.fillStyle=on?'#7ed6b2':'#e8f4fb';cx.beginPath();cx.ellipse(px+S/2,py+S/2,S*.36,S*.28,0,0,7);cx.fill();cx.strokeStyle='#5b8fae';cx.lineWidth=2;cx.stroke();cx.fillStyle='#5b8fae';cx.font=`800 ${S*.3}px Nunito,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('⟷',px+S/2,py+S/2)}
   if(c==='q'){cx.fillStyle='#14102e';rr(px+S*.1,py+S*.15,S*.8,S*.7,6);cx.fill();cx.fillStyle=Sd.has(6)?'#ffc857':'#fff';for(const[a,b2]of[[.3,.3],[.5,.3],[.7,.3],[.3,.5],[.5,.5],[.7,.5],[.3,.7],[.5,.7],[.7,.7]]){cx.beginPath();cx.arc(px+S*a,py+S*b2,S*.04,0,7);cx.fill()}}
   if(c==='k'){cx.fillStyle='#4b4f5c';rr(px+S*.12,py+S*.15,S*.76,S*.72,6);cx.fill();cx.fillStyle='#6d7282';rr(px+S*.2,py+S*.23,S*.6,S*.56,4);cx.fill();cx.strokeStyle='#ffc857';cx.lineWidth=3;cx.beginPath();cx.arc(px+S/2,py+S*.51,S*.13,0,7);cx.stroke()}
+  if(z==='roof'&&c==='.'&&y===2){const n=garden().pts,i=x-1;if(i>=0&&i<Math.min(11,n)){const cc=['#ff6b8b','#ffc857','#ff9ebb','#c48cff','#fff'][i%5];cx.strokeStyle='#4f9a6a';cx.lineWidth=2;cx.beginPath();cx.moveTo(px+S/2,py+S*.85);cx.lineTo(px+S/2,py+S*.45);cx.stroke();cx.fillStyle=cc;cx.beginPath();cx.arc(px+S/2,py+S*.38,S*.14,0,7);cx.fill();cx.fillStyle='#ffc857';cx.beginPath();cx.arc(px+S/2,py+S*.38,S*.06,0,7);cx.fill()}}
   if(c==='P'){cx.fillStyle='#c98450';rr(px+S*.14,py+S*.12,S*.72,S*.62,4);cx.fill();cx.fillStyle='#ffe1e8';cx.fillRect(px+S*.22,py+S*.2,S*.56,S*.46);heart(px+S/2,py+S*.46,S*.15);cx.fillStyle='#8a5a44';cx.fillRect(px+S*.46,py+S*.74,S*.08,S*.18)}
   if(c==='T'){cx.fillStyle='#8a5a44';cx.fillRect(px+S*.46,py+S*.5,S*.08,S*.4);cx.fillRect(px+S*.3,py+S*.86,S*.4,S*.06);cx.save();cx.translate(px+S/2,py+S*.48);cx.rotate(-.6);cx.fillStyle='#c9b3d6';rr(-S*.36,-S*.1,S*.72,S*.2,S*.1);cx.fill();cx.fillStyle='#ffc857';cx.fillRect(S*.3,-S*.12,S*.08,S*.24);cx.restore()}
   if(c==='v'){const on=vacPaused();cx.fillStyle=on?'#ff6b8b':'#a0526a';cx.beginPath();cx.ellipse(px+S/2,py+S/2,S*.34,S*.26,0,0,7);cx.fill();cx.fillStyle='#fff';cx.font=`800 ${S*.28}px Nunito,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('Z',px+S/2,py+S*.48)}
@@ -437,7 +504,8 @@ if(!st.p)pick();
   if(!room){mqConnect();return}
   room.onPeers(ch=>readPeers(ch.peers),()=>{room=null;mate=null;status();hud()});
   room.onConnection(()=>status());sync();status()})();
-setInterval(()=>{if(mate)hud()},1500);
+setInterval(()=>{if(mate)hud();const mb=$('#menu');if(mb)mb.classList.toggle('new',solvedAll().has(4)&&!(st.q||{})[today()])},1500);
+setTimeout(()=>{if(st.p&&solvedAll().has(4)&&!(st.q||{})[today()])say('💌 Новый вопрос дня! Он в Меню.',3500)},2500);
 }
 </script>
 </body>
