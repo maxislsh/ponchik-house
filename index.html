@@ -85,13 +85,13 @@ details{margin-top:10px}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}}
 @media(max-width:370px){.top h1{font-size:20px}.st span{display:none}.pad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px)}.jars{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-#fin{position:fixed;inset:0;z-index:30;display:none;overflow:hidden;background:radial-gradient(120% 80% at 50% 0,#5a2d6b 0,#2a1c3b 55%,#160e22 100%);color:var(--ink)}
+#fin{position:fixed;inset:0;z-index:30;display:none;overflow-x:hidden;overflow-y:auto;background:radial-gradient(120% 80% at 50% 0,#5a2d6b 0,#2a1c3b 55%,#160e22 100%);color:var(--ink)}
 #fin.on{display:block}
 #fin .sky i{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;animation:tw2 3s ease-in-out infinite}
 @keyframes tw2{50%{opacity:.2}}
 .fh{position:absolute;bottom:-40px;pointer-events:none;animation:rise linear forwards;color:var(--rose)}
 @keyframes rise{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:1}100%{transform:translateY(-115vh) rotate(var(--r));opacity:0}}
-.finin{position:relative;height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px;gap:14px}
+.finin{position:relative;min-height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px;gap:14px}
 .fintitle{font:700 28px/1.15 Comfortaa,sans-serif;color:var(--gold);text-align:center;text-wrap:balance;opacity:0;animation:fade 1s .3s forwards}
 @keyframes fade{to{opacity:1}}
 .env{position:relative;width:min(300px,80vw);aspect-ratio:3/2;cursor:pointer;border:0;background:none;padding:0;animation:bob 2.4s ease-in-out infinite}
@@ -290,7 +290,7 @@ const COUPONS=['Романтический ужин, который пригот
 function showPhoto(i){const src=PHOTOS[i];modal(src?`<div class="pol"><img alt="Фото: ${esc(CAPS[i])}" src="${src}"><div>${esc(CAPS[i])}</div></div>`:`<div class="pol"><div class="ph">♥</div><div>${esc(CAPS[3+(i%2)])}</div></div>`);sfx('love')}
 function finale2(){closeModal();modalOpen=true;held=null;const f=$('#fin');
   f.innerHTML=`<div class="sky">${[...Array(60)].map(()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*90}%;animation-delay:-${(Math.random()*3).toFixed(1)}s"></i>`).join('')}</div><div class="finin" id="f2"><div class="fintitle">Вы на крыше!</div>
-   <p style="text-align:center;position:relative;z-index:2">В телескоп видно звезду, которую Пончик назвал в вашу честь: «Аня и Макс, 22.07». А ещё он оставил подарок. Выбери один конверт.</p>
+   <p style="text-align:center;position:relative;z-index:2">В телескоп видно звезду, которую Пончик назвал в вашу честь: «Аня и Макс, 22.07».<br><b style="color:var(--gold)">От знакомства до первого поцелуя прошло 136 дней ♥</b><br>А ещё Пончик оставил подарок. Выбери один конверт.</p>
    ${PHOTOS.length?`<div class="pols">${PHOTOS.map((p,i)=>`<div class="pol" style="transform:rotate(${[-4,3,-2][i%3]}deg)"><img alt="" src="${p}"><div>${esc(CAPS[i])}</div></div>`).join('')}</div>`:''}<div class="coupons">${[0,1,2].map(i=>`<button class="cp" data-cp="${i}" aria-label="Конверт ${i+1}">♥</button>`).join('')}</div><div id="cpout" style="width:100%"></div>
    <div class="finbtns"><button class="btn ghost" id="finx2">Закрыть</button></div></div>`;
   f.classList.add('on');hearts(30);sfx('ok');$('#finx2').onclick=()=>{f.classList.remove('on');f.innerHTML='';modalOpen=false};if(st.coupon>=0)pickCoupon(st.coupon,true)}
