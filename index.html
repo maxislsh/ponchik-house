@@ -21,8 +21,11 @@ html,body{overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:520px;margin:0 auto;padding:10px 12px 24px}
 h1,h2{font-family:Comfortaa,Nunito,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
-h1{font-size:24px;color:var(--gold)}h2{font-size:21px;margin-bottom:8px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 2px 8px}
+h1{font-size:22px;color:var(--gold);line-height:1.05}h2{font-size:21px;margin-bottom:8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 2px 8px}.top h1{flex:1}
+.menu{font:800 14px Nunito,sans-serif;color:#2a1c3b;background:var(--gold);border:0;border-radius:12px;min-height:40px;padding:0 12px;cursor:pointer;white-space:nowrap}
+.love{width:62px;height:62px;border-radius:50%;border:0;background:var(--rose);color:#fff;font-size:28px;cursor:pointer;box-shadow:0 6px 18px -6px var(--rose)}
+.love:active{transform:scale(.92)}.mlist .btn{margin-top:10px}
 .st{font-size:13px;color:var(--soft);text-align:right;display:flex;align-items:center;gap:6px}
 .st i{width:9px;height:9px;border-radius:50%;background:#7a6a8a;flex:none}.st i.on{background:var(--mint);box-shadow:0 0 8px var(--mint)}
 #view{display:block;width:100%;border-radius:20px;background:#1b1226;touch-action:none}
@@ -71,7 +74,7 @@ label{display:block;font-weight:800;margin:12px 0 6px;font-size:15px}
 .note{background:#fff7e8;color:#4a2b20;border-radius:18px;padding:18px;font-size:17px;transform:rotate(-1deg);box-shadow:0 10px 24px -12px #000}
 details{margin-top:10px}summary{cursor:pointer;color:var(--soft);font-weight:800;min-height:44px;display:flex;align-items:center}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}}
-@media(max-width:370px){.pad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px)}.jars{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:370px){.top h1{font-size:20px}.st span{display:none}.pad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px)}.jars{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 #fin{position:fixed;inset:0;z-index:30;display:none;overflow:hidden;background:radial-gradient(120% 80% at 50% 0,#5a2d6b 0,#2a1c3b 55%,#160e22 100%);color:var(--ink)}
 #fin.on{display:block}
@@ -103,13 +106,13 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--soft);font-weight:800
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><h1>Домик Пончика</h1><div class="st" id="st"><i></i><span>Подключаемся…</span></div></div>
+  <div class="top"><h1>Домик Пончика</h1><div class="st" id="st"><i></i><span>Подключаемся…</span></div><button class="menu" id="menu" aria-label="Меню">☰ Меню</button></div>
   <canvas id="view" aria-label="Домик, вид сверху"></canvas>
   <div class="bar" id="bar"></div>
   <div class="ctl">
     <div class="side" id="who"></div>
     <div class="pad" id="pad"><button class="u" data-d="u" aria-label="Вверх">↑</button><button class="l" data-d="l" aria-label="Влево">←</button><button class="d" data-d="d" aria-label="Вниз">↓</button><button class="r" data-d="r" aria-label="Вправо">→</button></div>
-    <div class="side r"><button class="lnk" id="love" style="color:var(--rose)">♥ Послать сердечко</button><br><button class="lnk" id="help">Как играть</button><br><button class="lnk" id="swap">Сменить игрока</button><br><button class="lnk" id="reset">Начать заново</button></div>
+    <div class="side r"><button class="love" id="love" aria-label="Послать сердечко">♥</button></div>
   </div>
 </div>
 <div id="msg"></div>
@@ -260,6 +263,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.close!==undefined){closeModal();return}
   if(b.dataset.pick){st.p=+b.dataset.pick;if(!st.t0)st.t0=Date.now();st.name=$('#nm').value.trim().slice(0,16);if($('#rc')){const nc=$('#rc').value.trim().toLowerCase().replace(/[^a-zа-яё0-9-]/g,'').slice(0,20);if(nc!==st.code){st.code=nc;save();setTimeout(mqConnect,0)}}const sp=st.p===1?[28,5]:[28,7];if(!st.pos)st.pos=sp;place();save();closeModal();sync();hud();status();say('Подойди к коту Пончику и упрись в него, он подскажет.');return}
   if(b.id==='love'){me.e=Date.now();sync();if(!live())say('Сердечко отправлено в воздух. Когда напарник рядом, он его увидит.');return}
+  if(b.id==='menu')return modal(`<h2>Меню</h2><div class="mlist"><button class="btn" id="help">Как играть</button><button class="btn ghost" id="swap">Игрок, имя и код комнаты</button><button class="btn ghost" id="reset">Начать заново</button></div>${st.code?`<p class="muted" style="margin-top:12px">Код комнаты: ${esc(st.code)}</p>`:''}`);
   if(b.id==='help')return help();
   if(b.id==='swap')return pick();
   if(b.id==='reset')return modal(`<h2>Начать заново?</h2><p>Весь прогресс, кусочки слова и найденные сердечки сбросятся, и вы снова окажетесь в холле.</p>${mq?'<p class="muted">Игра придумает новый код комнаты. Отправь его Ане, и пусть она тоже нажмёт «Начать заново» или просто введёт новый код.</p>':'<p class="muted">Пусть напарник тоже нажмёт «Начать заново».</p>'}<button class="btn" data-a="doreset">Да, начать заново</button>`);
@@ -289,7 +293,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&st.p)closeMod
 
 /* ---------- drawing ---------- */
 const cv=$('#view'),cx=cv.getContext('2d');let W=0,H=0,S=0,DPR=1;
-function resize(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=Math.round(Math.max(300,Math.min(innerHeight-250,W*1.3)));cv.style.height=H+'px';cv.width=W*DPR;cv.height=H*DPR;S=W/COLS}
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=Math.round(Math.max(260,Math.min(innerHeight-300,W*1.3)));cv.style.height=H+'px';cv.width=W*DPR;cv.height=H*DPR;S=W/COLS}
 const roR=new ResizeObserver(resize);roR.observe(cv);
 function zone(y){return y<=2?'top':y<=4?'ante':y<=8?'kitchen':y<=16?'maze':y<=20?'lamps':y<=24?'box':'hall'}
 const FLOOR={top:['#3b2b5e','#433268'],ante:['#7a5a46','#6f513f'],kitchen:['#e9dccb','#d8c6b2'],maze:['#1d1530','#1d1530'],lamps:['#5d4378','#56406f'],box:['#8b5e47','#7f5541'],hall:['#9a6b4f','#8e6248']};
