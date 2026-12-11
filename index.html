@@ -109,7 +109,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--soft);font-weight:800
   <div class="ctl">
     <div class="side" id="who"></div>
     <div class="pad" id="pad"><button class="u" data-d="u" aria-label="Вверх">↑</button><button class="l" data-d="l" aria-label="Влево">←</button><button class="d" data-d="d" aria-label="Вниз">↓</button><button class="r" data-d="r" aria-label="Вправо">→</button></div>
-    <div class="side r"><button class="lnk" id="love" style="color:var(--rose)">♥ Послать сердечко</button><br><button class="lnk" id="help">Как играть</button><br><button class="lnk" id="swap">Сменить игрока</button></div>
+    <div class="side r"><button class="lnk" id="love" style="color:var(--rose)">♥ Послать сердечко</button><br><button class="lnk" id="help">Как играть</button><br><button class="lnk" id="swap">Сменить игрока</button><br><button class="lnk" id="reset">Начать заново</button></div>
   </div>
 </div>
 <div id="msg"></div>
@@ -262,6 +262,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.id==='love'){me.e=Date.now();sync();if(!live())say('Сердечко отправлено в воздух. Когда напарник рядом, он его увидит.');return}
   if(b.id==='help')return help();
   if(b.id==='swap')return pick();
+  if(b.id==='reset')return modal(`<h2>Начать заново?</h2><p>Весь прогресс, кусочки слова и найденные сердечки сбросятся, и вы снова окажетесь в холле.</p>${mq?'<p class="muted">Игра придумает новый код комнаты. Отправь его Ане, и пусть она тоже нажмёт «Начать заново» или просто введёт новый код.</p>':'<p class="muted">Пусть напарник тоже нажмёт «Начать заново».</p>'}<button class="btn" data-a="doreset">Да, начать заново</button>`);
+  if(b.dataset.a==='doreset'){const keep={name:st.name,p:st.p,code:st.code};st={code:'',p:0,name:'',solved:[],gate:false,pos:null,h:[],cat:false,t0:Date.now(),t1:0};Object.assign(st,keep);
+    if(keep.code)st.code=(keep.code.replace(/-?\d+$/,'')||'anya')+'-'+(1000+Math.random()*9000|0);st.pos=[28,st.p===2?7:5];mate=null;mateLast=null;save();place();hud();closeModal();if(mq)mqConnect();sync();pick();say('Начинаем сначала!');return}
   const a=b.dataset.a;
   if(a==='code'){$('#code').value.replace(/\D/g,'')==='5297'?solve(0):shake($('#code'))}
   if(b.dataset.lv){if(b.dataset.lv===ROUNDS[round].a){round++;if(round===3){round=0;solve(1)}else lamps()}else{round=0;shake(b);lamps()}}
