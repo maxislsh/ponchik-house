@@ -187,7 +187,7 @@ const FOODS={milk:{n:'Молочко',e:'🥛',f:20,m:5,w:'молочком',pr:
 const START_FOOD={milk:3,fish:3},START_COINS=15;
 const DECOR={yarn:{n:'Клубок',e:'🧶',pr:20,d:'Лежит на ковре'},plant:{n:'Цветок',e:'🪴',pr:25,d:'Стоит у окна'},bed:{n:'Лежанка',e:'🛏️',pr:35,d:'Мягкое место для сна'},
   garland:{n:'Гирлянда',e:'✨',pr:30,d:'Огоньки над окном'},tank:{n:'Аквариум',e:'🐠',pr:45,d:'Пончик смотрит на рыбок'},tower:{n:'Когтеточка',e:'🏰',pr:55,d:'Домик с полкой'},
-  photo:{n:'Ваше фото',e:'🖼️',pr:60,d:'Вы вдвоём на стене'},radio:{n:'Радио',e:'📻',pr:40,d:'Играет тихую музыку'}};
+radio:{n:'Радио',e:'📻',pr:40,d:'Играет тихую музыку'}};
 const GAMES={laser:{n:'Лазерная точка',e:'🔴',d:'Поймай точку 6 раз · +4 ⭐'},catch:{n:'Поймай рыбку',e:'🐟',d:'Лови вкусное, не лови ботинки · до +15 ⭐'},memory:{n:'Мемори',e:'🃏',d:'Найди пары про вас · до +12 ⭐'},cups:{n:'Где Пончик?',e:'📦',d:'Следи за коробкой · до +12 ⭐'}};
 const DECAY={f:100/14,m:100/18,c:100/40}; // в час
 const EFFECT={feed:k=>({f:FOODS[k]?FOODS[k].f:30,m:FOODS[k]?FOODS[k].m:0}),play:()=>({m:30,f:-5,c:-6}),wash:()=>({c:75,m:-4}),pet:()=>({m:8})};
@@ -337,7 +337,7 @@ function roomSVG(){const D=W.decor||new Set();
   <g><rect x="40" y="18" width="140" height="112" rx="10" fill="#f3e1c7"/><rect x="48" y="26" width="124" height="96" rx="6" fill="url(#sk)"/>${stars}${snow}
    <path d="M110 26 V122 M48 74 H172" stroke="#f3e1c7" stroke-width="6"/><rect x="34" y="128" width="152" height="10" rx="5" fill="#e6cfae"/>
    <path d="M40 18 Q60 70 44 132 L30 132 L30 14 Z M180 18 Q160 70 176 132 L190 132 L190 14 Z" fill="#ff8fab" opacity=".85"/></g>
-  ${D.has('photo')?`<g transform="rotate(3 287 70)"><rect x="244" y="28" width="86" height="84" rx="6" fill="#f3e1c7"/><image href="${PHOTO}" x="250" y="34" width="74" height="72" preserveAspectRatio="xMidYMid slice"/></g>`:`<g><rect x="252" y="40" width="70" height="56" rx="6" fill="#f3e1c7"/><rect x="258" y="46" width="58" height="44" rx="3" fill="#ffd1dc"/>
+  ${true?`<g transform="rotate(3 287 70)"><rect x="244" y="28" width="86" height="84" rx="6" fill="#f3e1c7"/><image href="${PHOTO}" xlink:href="${PHOTO}" x="250" y="34" width="74" height="72" preserveAspectRatio="xMidYMid slice"/></g>`:`<g><rect x="252" y="40" width="70" height="56" rx="6" fill="#f3e1c7"/><rect x="258" y="46" width="58" height="44" rx="3" fill="#ffd1dc"/>
    <text x="287" y="77" font-size="26" text-anchor="middle">${['🐟','💚','🖤','🐾'][new Date().getDate()%4]}</text></g>`}
   ${D.has('garland')?`<path d="M44 16 Q110 40 176 16" stroke="#2f5a3a" stroke-width="2" fill="none"/>${[56,72,88,104,120,136,152,166].map((x,i)=>`<circle cx="${x}" cy="${16+Math.sin((x-44)/132*Math.PI)*12+2}" r="4.5" fill="${['#ffc857','#ff6b8b','#7ed6b2','#8fd3ff'][i%4]}"><animate attributeName="opacity" values="1;.35;1" dur="${1.2+i%3*.4}s" repeatCount="indefinite"/></circle>`).join('')}`:''}
   ${D.has('plant')?`<g transform="translate(170 76) scale(.85)"><path d="M0 40 Q-14 10 -4 -6 M0 40 Q4 6 16 -4 M0 40 Q-2 14 2 -12" stroke="#3f8f55" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="-6" cy="-6" rx="9" ry="5" fill="#5ab36e"/><ellipse cx="16" cy="-4" rx="9" ry="5" fill="#5ab36e"/><ellipse cx="2" cy="-12" rx="5" ry="9" fill="#6cc47e"/><path d="M-12 38 h24 l-4 16 h-16 Z" fill="#d9734a"/></g>`:''}
