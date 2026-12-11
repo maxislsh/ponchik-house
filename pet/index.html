@@ -130,6 +130,29 @@ label{display:block;font-weight:800;margin:12px 0 6px;font-size:15px}
 .wi.on{border-color:var(--gold);background:#ffc85722}
 .wi.lock{opacity:.45}
 .prev{width:120px;margin:0 auto 4px}
+#guest{position:absolute;left:3%;bottom:9%;width:30%;pointer-events:none;transform:scaleX(-1)}
+#guest svg{display:block;width:100%;height:auto;overflow:visible}
+.sbtn{position:absolute;right:10px;top:10px;font:800 14px Nunito,sans-serif;background:#2a1c3bdd;color:#ffe9a8;border:2px solid #ffc85788;border-radius:14px;min-height:42px;padding:0 12px;cursor:pointer;z-index:3}
+.nygift{position:absolute;left:4%;bottom:30%;font-size:38px;background:none;border:0;cursor:pointer;animation:bob 1.6s ease-in-out infinite;z-index:3}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-4deg)}}
+.night{position:absolute;inset:0;background:#0a0620;opacity:.45;pointer-events:none;transition:opacity .8s}
+.send{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.send button{font:800 14px Nunito,sans-serif;background:var(--bg2);color:var(--ink);border:2px solid var(--line);border-radius:14px;min-height:48px;cursor:pointer}
+#gift{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;flex-direction:column;background:#120b1bdd;text-align:center;padding:20px}
+#gift.on{display:flex}
+#gift .big{font-size:110px;animation:gin 1s cubic-bezier(.2,1.6,.4,1)}
+@keyframes gin{0%{transform:scale(0) rotate(-30deg)}100%{transform:scale(1)}}
+#gift p{font:700 22px Comfortaa,sans-serif;color:var(--ink);max-width:320px}
+.alb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mo{background:#fff7e8;color:#3a2430;border-radius:14px;padding:8px 8px 10px;text-align:center;transform:rotate(var(--r))}
+.mo .pc{background:linear-gradient(#ffd1dc,#ffe9c7);border-radius:8px;position:relative;aspect-ratio:1}
+.mo .pc svg{width:76%;margin-top:10%}
+.mo .em{position:absolute;right:6px;top:4px;font-size:24px}
+.mo b{display:block;font-size:13px;line-height:1.25;margin-top:6px}.mo small{color:#8a6a7a;font-size:11px;font-weight:700}
+#ball{position:absolute;font-size:40px;width:56px;height:56px;margin:-28px;display:none;align-items:center;justify-content:center;z-index:4;cursor:pointer;border:0;background:none;padding:0}
+#ball.on{display:flex}
+.fw{position:absolute;pointer-events:none;font-size:30px;animation:fw 1.6s ease-out forwards}
+@keyframes fw{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.8);opacity:0}}
 </style>
 </head>
 <body>
@@ -140,7 +163,7 @@ label{display:block;font-weight:800;margin:12px 0 6px;font-size:15px}
   </div>
   <div class="scene" id="scene">
     <svg class="room" id="room" viewBox="0 0 400 368" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
-    <div id="catbox" role="img" aria-label="Котик"></div>
+    <div class="night" id="nightov" style="opacity:0"></div><div id="guest"></div><div id="catbox" role="img" aria-label="Котик"></div><button class="sbtn" id="sleepbtn" data-a="sleep" style="display:none">🌙 Уложить спать</button><button class="nygift" id="nygift" data-a="nygift" style="display:none" aria-label="Подарок под ёлкой">🎁</button><button id="ball" aria-label="Клубок">🧶</button>
     <div class="bubble" id="bubble"></div>
     <div id="dot"></div>
     <div class="mode" id="mode"><span id="mtxt"></span><div class="pg"><b id="mpg"></b></div><button id="mstop">Хватит</button></div>
@@ -158,10 +181,11 @@ label{display:block;font-weight:800;margin:12px 0 6px;font-size:15px}
   <div class="info" id="info"></div>
   <div id="notes"></div>
   <button class="btn ghost" data-a="note" style="min-height:46px;font-size:15px">✉️ Оставить записку через котика</button>
+  <div class="send"><button data-send="kiss">💋 Поцелуй</button><button data-send="hug">🤗 Обнимашка</button><button data-send="purr">🐾 Мур</button></div>
   <div class="log" id="log"></div>
 </div>
 <div id="msg" role="status" aria-live="polite"></div>
-<div id="modal"><div class="card" id="mc"></div></div>
+<div id="gift" role="dialog" aria-live="polite"></div><div id="modal"><div class="card" id="mc"></div></div>
 <script>
 'use strict';
 const $=s=>document.querySelector(s);
@@ -177,7 +201,7 @@ const buzz=(k='light')=>{try{tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccu
 /* ---------- my state ---------- */
 const house=LS.get('pd-state')||{};
 let me=Object.assign({v:1,id:Math.random().toString(36).slice(2,10),p:house.p||0,name:house.name||'',code:house.code||'',
-  ev:[],days:[],born:0,earned:0,spent:0,bought:{},used:{},decor:[],gifts:[],tasks:[],wear:{h:'',n:'',g:'',ts:0},pname:{v:'Пончик',ts:0},note:{t:'',ts:0},seenNote:0},LS.get('pet-state')||{});
+  ev:[],days:[],born:0,earned:0,spent:0,bought:{},used:{},decor:[],gifts:[],tasks:[],album:[],walls:[],wallp:{v:'',ts:0},send:{k:'',ts:0},seenSend:0,nyl:{t:'',ts:0},nyg:[],wear:{h:'',n:'',g:'',ts:0},pname:{v:'Пончик',ts:0},note:{t:'',ts:0},seenNote:0},LS.get('pet-state')||{});
 const save=()=>LS.set('pet-state',me);
 let mate=null, mq=null, others={}; // others: latest payload per player number (incl. my own other devices)
 
@@ -189,17 +213,21 @@ const DECOR={yarn:{n:'Клубок',e:'🧶',pr:20,d:'Лежит на ковре
   photo:{n:'Ваше фото',e:'🖼️',pr:60,d:'Вы вдвоём на стене'},
   garland:{n:'Гирлянда',e:'✨',pr:30,d:'Огоньки над окном'},tank:{n:'Аквариум',e:'🐠',pr:45,d:'Пончик смотрит на рыбок'},tower:{n:'Когтеточка',e:'🏰',pr:55,d:'Домик с полкой'},
 radio:{n:'Радио',e:'📻',pr:40,d:'Играет тихую музыку'}};
-const GAMES={laser:{n:'Лазерная точка',e:'🔴',d:'Поймай точку 6 раз · +4 ⭐'},catch:{n:'Поймай рыбку',e:'🐟',d:'Лови вкусное, не лови ботинки · до +15 ⭐'},memory:{n:'Мемори',e:'🃏',d:'Найди пары про вас · до +12 ⭐'},cups:{n:'Где Пончик?',e:'📦',d:'Следи за коробкой · до +12 ⭐'}};
+const GAMES={rally:{n:'Клубок вдвоём',e:'🧶',d:'Вживую: кидайте клубок друг другу · +1 ⭐ за поимку',live:1},laser:{n:'Лазерная точка',e:'🔴',d:'Поймай точку 6 раз · +4 ⭐'},catch:{n:'Поймай рыбку',e:'🐟',d:'Лови вкусное, не лови ботинки · до +15 ⭐'},memory:{n:'Мемори',e:'🃏',d:'Найди пары про вас · до +12 ⭐'},cups:{n:'Где Пончик?',e:'📦',d:'Следи за коробкой · до +12 ⭐'}};
 const DECAY={f:100/14,m:100/18,c:100/40}; // в час
-const EFFECT={feed:k=>({f:FOODS[k]?FOODS[k].f:30,m:FOODS[k]?FOODS[k].m:0}),play:()=>({m:30,f:-5,c:-6}),wash:()=>({c:75,m:-4}),pet:()=>({m:8})};
+const WALLS={'':{n:'Сливовые',c:['#7a5a8e','#4a3560'],e:'🟣',pr:0},mint:{n:'Мятные',c:['#4f9a8c','#2c5a54'],e:'🟢',pr:25},peach:{n:'Персиковые',c:['#d98a74','#7a4a44'],e:'🍑',pr:25},sky:{n:'Небо',c:['#5a86c4','#2a3d66'],e:'☁️',pr:30},hearts:{n:'Сердечки',c:['#c25a86','#6a2f4e'],e:'💗',pr:35}};
+const GUEST={n:'Ириска',pr:20,h:4};
+const SEND={kiss:{e:'💋',t:'поцелуй'},hug:{e:'🤗',t:'обнимашку'},purr:{e:'🐾',t:'мурчание'}};
+const EFFECT={sleep:()=>({m:10}),litter:()=>({}),guest:()=>({m:20}),feed:k=>({f:FOODS[k]?FOODS[k].f:30,m:FOODS[k]?FOODS[k].m:0}),play:()=>({m:30,f:-5,c:-6}),wash:()=>({c:75,m:-4}),pet:()=>({m:8})};
 const LEVELS=[0,5,12,22,35,50,70,95,125,160,200,250];
 const WEAR={
   h:[{id:'',n:'Без шапки',e:'🙂',lv:1},{id:'bow',n:'Бантик',e:'🎀',lv:1},{id:'santa',n:'Новогодняя',e:'🎅',lv:1},{id:'beanie',n:'Шапка Макса',e:'💚',lv:2},{id:'flower',n:'Веночек',e:'🌼',lv:3},{id:'crown',n:'Корона',e:'👑',lv:6}],
   n:[{id:'',n:'Ничего',e:'🙂',lv:1},{id:'bell',n:'Колокольчик',e:'🔔',lv:1},{id:'scarf',n:'Шарфик',e:'🧣',lv:2},{id:'bowtie',n:'Бабочка',e:'🎩',lv:4},{id:'heart',n:'Сердечко',e:'💗',lv:5}],
+  b:[{id:'',n:'Без одёжки',e:'🙂',lv:1},{id:'sweat',n:'Свитшот Макса',e:'💚',lv:2},{id:'hoodie',n:'Кофта Ани',e:'🖤',lv:2},{id:'xmas',n:'Новогодний свитер',e:'🎄',lv:3},{id:'pj',n:'Пижамка',e:'🌙',lv:4}],
   g:[{id:'',n:'Без очков',e:'🙂',lv:1},{id:'round',n:'Очки',e:'👓',lv:3},{id:'hearts',n:'Сердечки',e:'😍',lv:5},{id:'sun',n:'Солнечные',e:'😎',lv:7}]
 };
 const isM=p=>p!==2;
-const VERB={feed:p=>isM(p)?'покормил':'покормила',play:p=>isM(p)?'поиграл':'поиграла',wash:p=>isM(p)?'помыл':'помыла',pet:p=>isM(p)?'погладил':'погладила'};
+const VERB={sleep:p=>isM(p)?'уложил спать':'уложила спать',litter:p=>isM(p)?'убрал лоток':'убрала лоток',guest:p=>isM(p)?'позвал Ириску в гости':'позвала Ириску в гости',feed:p=>isM(p)?'покормил':'покормила',play:p=>isM(p)?'поиграл':'поиграла',wash:p=>isM(p)?'помыл':'помыла',pet:p=>isM(p)?'погладил':'погладила'};
 const nameOf=p=>p===me.p?(me.name||(p===1?'Макс':'Аня')):((others[p]&&others[p].name)||(p===1?'Макс':'Аня'));
 
 /* ---------- merged world ---------- */
@@ -229,13 +257,20 @@ function world(){
   const decor=new Set(ps.flatMap(o=>o.decor||[]));
   const tev=ev.filter(e=>dkey(e.ts)===today),cnt=a=>tev.filter(e=>e.a===a).length;
   const tasks=[['Покормить 2 раза',Math.min(2,cnt('feed')),2],['Сыграть в 2 игры',Math.min(2,cnt('play')),2],['Погладить котика',Math.min(1,cnt('pet')),1],['Зайти обоим',todayBy.length,2]];
+  const lastL=Math.max(b0,...ev.filter(e=>e.a==='litter').map(e=>e.ts));
+  const litter=!isFinite(born)?0:born>now-WIN||ev.some(e=>e.a==='litter')?Math.min(100,Math.max(0,(now-lastL)/H*100/20)):100;
+  const sl=ev.filter(e=>e.a==='sleep').slice(-1)[0],hr=new Date(now).getHours(),isNight=hr>=21||hr<7;
+  const asleep=!!(sl&&isNight&&now-sl.ts<11*H&&now-sl.ts>=0);
+  const gu=ev.filter(e=>e.a==='guest').slice(-1)[0],guest=!!(gu&&now-gu.ts<GUEST.h*H);
+  const album=[];{const seen=new Set();ps.flatMap(o=>o.album||[]).sort((a,b)=>a.ts-b.ts).forEach(m=>{if(!seen.has(m.id)){seen.add(m.id);album.push(m)}})}
+  const walls=new Set(ps.flatMap(o=>o.walls||[]));const wallp=(lw('wallp')||{}).v||'';
   let lvl=1;LEVELS.forEach((x,i)=>{if(xp>=x)lvl=i+1});
-  return{wallet,pantry,decor,tasks,tasksDone:tasks.every(t=>t[1]>=t[2]),s,ev,xp,born:isFinite(born)?born:now,last,streak,todayBy,wear,pname,lvl,next:LEVELS[lvl]};
+  return{litter,asleep,isNight,guest,album,walls,wallp,wallet,pantry,decor,tasks,tasksDone:tasks.every(t=>t[1]>=t[2]),s,ev,xp,born:isFinite(born)?born:now,last,streak,todayBy,wear,pname,lvl,next:LEVELS[lvl]};
 }
 let W=world();
 
 /* ---------- actions ---------- */
-function record(a,k){
+function record(a,k){setTimeout(checkMoments,50);
   const now=Date.now();
   me.ev.push({a,k,ts:now});me.ev=me.ev.filter(e=>e.ts>now-WIN-6*H).slice(-90);
   me.xp=(me.xp||0)+1;me.lastTs=now;if(!me.born)me.born=now;
@@ -270,9 +305,16 @@ const WEAR_SVG={
   hearts:`<g stroke="#b8264a" stroke-width="2.5"><path d="M80 106 C60 92 66 76 80 86 C94 76 100 92 80 106 Z" fill="#ff6b8bdd"/><path d="M120 106 C100 92 106 76 120 86 C134 76 140 92 120 106 Z" fill="#ff6b8bdd"/><path d="M96 90 h8" fill="none"/></g>`,
   sun:`<g><path d="M62 84 H96 Q98 104 80 104 Q62 104 62 84 Z M104 84 H138 Q138 104 120 104 Q102 104 104 84 Z" fill="#1d1630"/><path d="M96 86 h8 M62 84 l-8 -2 M138 84 l8 -2" stroke="#1d1630" stroke-width="3.5"/><path d="M68 88 l8 0" stroke="#fff" stroke-width="2.5" opacity=".6"/></g>`
 };
+const BODY=(c,extra)=>`<g><path d="M52 150 Q52 124 100 124 Q148 124 148 150 Q150 176 120 180 L80 180 Q50 176 52 150Z" fill="${c}"/><path d="M52 150 Q44 164 60 172 M148 150 Q156 164 140 172" stroke="${c}" stroke-width="10" stroke-linecap="round" fill="none"/>${extra||''}</g>`;
+const BODY_SVG={
+  sweat:BODY('#4caf6e','<path d="M80 126 Q100 138 120 126" stroke="#3b9159" stroke-width="5" fill="none"/><path d="M58 172 h18 M124 172 h18" stroke="#3b9159" stroke-width="4"/>'),
+  hoodie:BODY('#2b2b33','<path d="M70 128 Q100 146 130 128" stroke="#3d3d48" stroke-width="9" fill="none"/><path d="M92 136 v18 M108 136 v18" stroke="#eee" stroke-width="2.5" stroke-linecap="round"/><rect x="82" y="158" width="36" height="14" rx="6" fill="#3d3d48"/>'),
+  xmas:BODY('#d8344a','<path d="M56 146 l8 -8 8 8 8 -8 8 8 8 -8 8 8 8 -8 8 8 8 -8 8 8 8 -8 8 8" stroke="#fff" stroke-width="3.5" fill="none"/><circle cx="100" cy="162" r="5" fill="#fff"/><circle cx="84" cy="166" r="3" fill="#7ed6b2"/><circle cx="116" cy="166" r="3" fill="#ffc857"/>'),
+  pj:BODY('#8fb5ff','<circle cx="76" cy="146" r="3" fill="#fff"/><circle cx="118" cy="140" r="3" fill="#fff"/><circle cx="96" cy="164" r="3" fill="#fff"/><path d="M128 160 a6 6 0 1 0 6 -8 a5 5 0 1 1 -6 8" fill="#ffe9a8"/>')
+};
 let face='ok', faceUntil=0, look={x:0,y:0};
-function catSVG(){
-  const f=Date.now()<faceUntil?face:mood();
+function catSVG(wo,fo){
+  const f=fo||(Date.now()<faceUntil?face:mood());
   const sad=f==='sad',eat=f==='eat',sleep=f==='sleep',happy=f==='happy'||f==='purr';
   const eyes=sleep||eat||f==='purr'?
     `<path d="M68 94 Q80 102 92 94 M108 94 Q120 102 132 94" stroke="#3a2a20" stroke-width="4.5" fill="none" stroke-linecap="round"/>`:
@@ -284,8 +326,8 @@ function catSVG(){
     sad?`<path d="M92 120 Q100 113 108 120" stroke="#3a2a20" stroke-width="3" fill="none" stroke-linecap="round"/>`:
     happy?`<path d="M90 112 Q95 122 100 113 Q105 122 110 112" stroke="#3a2a20" stroke-width="3" fill="#ff8fab" stroke-linecap="round" stroke-linejoin="round"/>`:
     `<path d="M91 113 Q95.5 119 100 113 Q104.5 119 109 113" stroke="#3a2a20" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-  const w=W.wear||{};
-  return `<svg viewBox="0 0 200 200" class="${sad?'sad':''}">
+  const w=wo||W.wear||{};
+  return `<svg viewBox="0 0 200 200" class="${sad?'sad':''}" xmlns="http://www.w3.org/2000/svg">
   <ellipse cx="100" cy="192" rx="62" ry="8" fill="#0003"/>
   <g class="tail"><path d="M146 166 Q186 160 178 118 Q174 100 162 104" stroke="#f2a65a" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M172 112 Q170 102 162 104" stroke="#d9843a" stroke-width="16" fill="none" stroke-linecap="round"/></g>
   <g class="breath">
@@ -295,6 +337,7 @@ function catSVG(){
    <ellipse cx="76" cy="186" rx="14" ry="9" fill="#f7b778"/><ellipse cx="124" cy="186" rx="14" ry="9" fill="#f7b778"/>
    <path d="M70 186 v4 M76 186 v5 M82 186 v4 M118 186 v4 M124 186 v5 M130 186 v4" stroke="#d9843a" stroke-width="1.6" stroke-linecap="round"/>
   </g>
+  ${w.b&&BODY_SVG[w.b]?BODY_SVG[w.b]:''}
   ${w.n&&WEAR_SVG[w.n]?WEAR_SVG[w.n]:''}
   <g>
    <path d="M58 76 L56 28 L94 52 Z" fill="#f2a65a"/><path d="M64 64 L63 38 L85 52 Z" fill="#ffb3c1"/>
@@ -315,8 +358,8 @@ function catSVG(){
 }
 function mood(){
   const s=W.s,min=Math.min(s.f,s.m,s.c),avg=(s.f+s.m+s.c)/3,h=new Date().getHours();
-  if(wasAway()||min<12)return 'sad';
-  if((h>=23||h<7)&&avg>35&&Date.now()>awakeUntil)return 'sleep';
+  if(W.asleep&&Date.now()>awakeUntil)return 'sleep';
+  if(wasAway()||min<12||W.litter>=100)return 'sad';
   return avg>68?'happy':'ok';
 }
 let awakeUntil=0;
@@ -330,7 +373,7 @@ function roomSVG(){const D=W.decor||new Set();
   const fill=bowl?`<ellipse cx="318" cy="318" rx="24" ry="5" fill="${bowl}"/>`:'';
   return `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
   <radialGradient id="lamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
-  <pattern id="wp" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="${night?'#4a3560':'#7a5a8e'}"/><circle cx="10" cy="10" r="2.4" fill="#ffffff18"/><circle cx="30" cy="30" r="2.4" fill="#ffffff18"/></pattern></defs>
+  <pattern id="wp" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="${(WALLS[W.wallp]||WALLS['']).c[night?1:0]}"/>${W.wallp==='hearts'?'<path d="M10 13 c-4 -4 -4 -8 0 -6 c4 -2 4 2 0 6Z M30 33 c-4 -4 -4 -8 0 -6 c4 -2 4 2 0 6Z" fill="#ffffff22"/>':W.wallp==='sky'?'<ellipse cx="12" cy="12" rx="8" ry="3" fill="#ffffff22"/><ellipse cx="30" cy="32" rx="7" ry="2.5" fill="#ffffff22"/>':'<circle cx="10" cy="10" r="2.4" fill="#ffffff18"/><circle cx="30" cy="30" r="2.4" fill="#ffffff18"/>'}</pattern></defs>
   <rect width="400" height="368" fill="url(#wp)"/>
   <rect y="262" width="400" height="106" fill="${night?'#3b2a2a':'#8a5a40'}"/>
   ${Array.from({length:6},(_,i)=>`<path d="M0 ${276+i*18} H400" stroke="#0002" stroke-width="2"/>`).join('')}
@@ -346,10 +389,11 @@ function roomSVG(){const D=W.decor||new Set();
   ${D.has('tower')?`<g transform="translate(290 160)"><rect x="12" y="20" width="12" height="80" fill="#e6cfae"/><path d="M12 30 h12 M12 44 h12 M12 58 h12 M12 72 h12 M12 86 h12" stroke="#c9a77a" stroke-width="2"/><rect x="-6" y="8" width="48" height="14" rx="6" fill="#9a7bc0"/><rect x="-14" y="92" width="64" height="14" rx="6" fill="#9a7bc0"/></g>`:''}
   ${D.has('tank')?`<g transform="translate(40 86) scale(.82)"><rect x="0" y="0" width="70" height="44" rx="6" fill="#8fd3ffaa" stroke="#e6f6ff" stroke-width="3"/><rect x="0" y="34" width="70" height="10" fill="#e9c98a"/><text x="22" y="26" font-size="16">🐠<animate attributeName="x" values="10;40;10" dur="6s" repeatCount="indefinite"/></text></g>`:''}
   ${D.has('bed')?`<ellipse cx="58" cy="338" rx="40" ry="14" fill="#9a7bc0"/><ellipse cx="58" cy="334" rx="30" ry="9" fill="#c7b0e6"/>`:''}
-  ${D.has('yarn')?`<g transform="translate(366 344)"><circle r="12" fill="#ff6b8b"/><path d="M-9 -6 Q0 4 9 -7 M-11 2 Q0 10 11 1 M-4 -11 Q2 0 -2 11" stroke="#d9466a" stroke-width="2" fill="none"/><path d="M12 4 Q30 10 40 2" stroke="#ff6b8b" stroke-width="2" fill="none"/></g>`:''}
+  ${D.has('yarn')?`<g transform="translate(118 352)"><circle r="12" fill="#ff6b8b"/><path d="M-9 -6 Q0 4 9 -7 M-11 2 Q0 10 11 1 M-4 -11 Q2 0 -2 11" stroke="#d9466a" stroke-width="2" fill="none"/><path d="M12 4 Q30 10 40 2" stroke="#ff6b8b" stroke-width="2" fill="none"/></g>`:''}
   ${night?`<circle cx="${D.has('tower')?376:352}" cy="180" r="90" fill="url(#lamp)"/>`:''}
   <g transform="translate(${D.has('tower')?24:0} 0)"><rect x="346" y="150" width="12" height="110" fill="#5b3f2c"/><path d="M326 150 L378 150 L366 118 L338 118 Z" fill="${night?'#ffd98a':'#ffc857'}"/><ellipse cx="352" cy="262" rx="22" ry="5" fill="#5b3f2c"/></g>
   ${dec?`<g transform="translate(18 150)"><path d="M30 0 L60 40 L46 40 L68 72 L50 72 L72 106 L-12 106 L10 72 L-8 72 L14 40 L0 40 Z" fill="#2f8a57"/><rect x="24" y="106" width="12" height="12" fill="#6a4230"/>${[[30,28,'#ffc857'],[18,56,'#ff6b8b'],[44,62,'#7ed6b2'],[10,92,'#ffc857'],[36,88,'#ff6b8b'],[56,96,'#8fd3ff']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="4" fill="${c}"/>`).join('')}<path d="M30 -10 l3 7 7 0 -6 5 2 7 -6 -4 -6 4 2 -7 -6 -5 7 0 Z" fill="#ffc857"/></g>`:''}
+  <g data-litter="1" style="cursor:pointer"><rect x="336" y="300" width="58" height="26" rx="6" fill="#8fd3ff"/><rect x="340" y="296" width="50" height="10" rx="4" fill="${W.litter>=60?'#9a8a5a':'#f3e1c7'}"/>${W.litter>=60?`<text x="352" y="296" font-size="14">💩</text><path d="M350 286 q-5 -8 0 -14 q5 -6 0 -14 M372 288 q-5 -8 0 -14 q5 -6 0 -14" stroke="#9bd36a" stroke-width="3" fill="none" opacity=".8"/>`:''}<rect x="326" y="270" width="78" height="70" fill="transparent"/></g>
   <g><ellipse cx="200" cy="330" rx="130" ry="26" fill="#ff8fab" opacity=".55"/><ellipse cx="200" cy="330" rx="104" ry="18" fill="#ffb3c1" opacity=".55"/></g>
   <g><path d="M290 316 Q318 336 346 316 L342 330 Q318 342 294 330 Z" fill="#7ed6b2"/><ellipse cx="318" cy="316" rx="28" ry="7" fill="#5fb894"/>${fill}<text x="318" y="335" font-size="9" text-anchor="middle" fill="#2a5a48" font-weight="800">${esc(W.pname.slice(0,8)).toUpperCase()}</text></g>`;
 }
@@ -364,6 +408,10 @@ function render(){
   $('#catbox').innerHTML=catSVG();
   $('#catbox').style.width=Math.min(66,48+W.lvl*2.2)+'%';
   $('#room').innerHTML=roomSVG();
+  $('#sleepbtn').style.display=W.isNight&&!W.asleep&&!mode?'block':'none';
+  $('#nightov').style.opacity=W.asleep?'.6':'0';
+  $('#guest').innerHTML=W.guest?guestSVG():'';
+  $('#nygift').style.display=isNY()&&!me.nyg.includes(nyYear())?'block':'none';
   const z=$('#zz');if(mood()==='sleep'&&Date.now()>faceUntil){if(!z){const e=document.createElement('div');e.id='zz';e.className='zz';e.textContent='z z';$('#scene').appendChild(e)}}else z&&z.remove();
   const col=v=>v<25?'#ff6b8b':v<55?'#ffc857':'#7ed6b2';
   $('#bars').innerHTML=[['🍗','Сытость',s.f],['🧶','Игра',s.m],['🫧','Чистота',s.c]].map(([e,n,v])=>`<div class="bar"><div class="l"><span>${e} ${n}</span><span>${Math.round(v)}</span></div><div class="m"><b style="width:${v}%;background:${col(v)}"></b></div></div>`).join('');
@@ -377,7 +425,7 @@ function render(){
     (me.note.t?`<div class="note" style="background:#ffe9f0"><small>Твоя записка для ${esc(gen(3-me.p))}</small><p>${esc(me.note.t)}</p></div>`:'');
   // log
   const ev=W.ev.slice(-8).reverse();
-  $('#log').innerHTML=ev.length?`<h3>Что было</h3>`+ev.map(e=>`<div><span>${esc(nameOf(e.p))} ${VERB[e.a]?VERB[e.a](e.p):e.a} ${e.a==='feed'&&FOODS[e.k]?FOODS[e.k].w+' '+FOODS[e.k].e:e.a==='play'?'🧶':e.a==='wash'?'🫧':'💗'}</span><span>${when(e.ts)}</span></div>`).join(''):'';
+  $('#log').innerHTML=ev.length?`<h3>Что было</h3>`+ev.map(e=>`<div><span>${esc(nameOf(e.p))} ${VERB[e.a]?VERB[e.a](e.p):e.a} ${e.a==='feed'&&FOODS[e.k]?FOODS[e.k].w+' '+FOODS[e.k].e:e.a==='play'?'🧶':({wash:'🫧',sleep:'🌙',litter:'✨',guest:'🐈'}[e.a]||'💗')}</span><span>${when(e.ts)}</span></div>`).join(''):'';
   status();
 }
 const plural=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;return n>10&&n<20?c:m>1&&m<5?b:m===1?a:c};
@@ -401,6 +449,9 @@ function chatter(){
   if(s.f<25)return 'Мяу… а покушать?';
   if(s.c<25)return 'Я немножко чумазый';
   if(s.m<25)return 'Поиграй со мной!';
+  if(W.litter>=60)return 'Лоток пора убрать 🙀';
+  if(W.isNight&&!W.asleep)return 'Я сонный… уложишь меня? 🌙';
+  if(W.guest&&Math.random()<.5)return 'Ириска в гостях! Мы играем 😸';
   const lines=['Мур-мур-мур','Я люблю вас обоих 💞','Почеши за ушком','Мяу!','Вы самые лучшие хозяева',
     `Сегодня ${Math.floor((Date.now()-MET)/864e5)}-й день, как вы знакомы`,'Помнишь Progress Web? Там всё и началось',
     W.todayBy.length<2&&mt?`А ${mt} сегодня зайдёт?`:'Вы оба сегодня со мной, ура!',
@@ -415,6 +466,7 @@ const catEl=$('#catbox');
 catEl.addEventListener('pointerdown',e=>{if(mode)return;awakeUntil=Date.now()+30e3;stroke=0;petTap(e)});
 catEl.addEventListener('pointermove',e=>{if(mode||!e.buttons&&e.pointerType==='mouse')return;stroke+=Math.abs(e.movementX||0)+Math.abs(e.movementY||0);if(stroke>90){stroke=0;petTap(e)}});
 function petTap(e){
+  live({t:'pet'});myPetTs=Date.now();if(Date.now()-mateLivePet<3500)doublePurr();
   buzz('soft');fx(Math.random()<.7?'💗':'✨',e.clientX,e.clientY);setFace('purr',1400);
   if(Math.random()<.35)say(chatter());
   const mine=me.ev.filter(x=>x.a==='pet').slice(-1)[0];
@@ -458,7 +510,7 @@ function endPlay(ok){
   clearInterval(dotT);$('#dot').style.display='none';$('#mode').classList.remove('on');mode='';look={x:0,y:0};
   if(ok){const away=wasAway();record('play','laser');earn(4,'за лазер');setFace('happy',2200);fxCat('🧶');fxCat('💗');say(away?'Вы вернулись! Лучшая игра 😻':'Поймал! Это было весело 😹',2600)}else render();
 }
-function openGames(){modal(`<h2>Игры с котиком</h2><p class="muted">За игры котик веселеет, а вы получаете ⭐ на еду и вещи. Монетки общие на двоих.</p><div class="games">${Object.entries(GAMES).map(([k,g])=>`<button class="game" data-game="${k}"><span>${g.e}</span><div>${g.n}<small>${g.d}</small></div></button>`).join('')}</div>`)}
+function openGames(){modal(`<h2>Игры с котиком</h2><p class="muted">За игры котик веселеет, а вы получаете ⭐ на еду и вещи. Монетки общие на двоих.</p><div class="games">${Object.entries(GAMES).map(([k,g])=>`<button class="game" data-game="${k}" ${g.live&&!mateOn()?'style="opacity:.55"':''}><span>${g.e}</span><div>${g.n}<small>${g.live&&!mateOn()?`Нужно, чтобы ${esc(nameOf(3-me.p))} тоже была в игре`.replace('была',me.p===2?'был':'была'):g.d}</small></div></button>`).join('')}</div>`)}
 function gameDone(id,stars,line){record('play',id);earn(stars,'');setFace('happy',2200);fxCat('💗');say(line||'Это было весело! 😹',2600)}
 function result(id,stars,txt){modal(`<h2>${stars>0?'Ура!':'Почти!'}</h2><p>${txt}</p><p style="font:800 28px Comfortaa,sans-serif;color:var(--gold);text-align:center;margin:14px 0">+${stars} ⭐</p><button class="btn" data-game="${id}">Ещё раз</button><button class="btn ghost" data-close>Готово</button>`);gameDone(id,stars)}
 
@@ -525,9 +577,10 @@ function pickCup(i){if(!cu||!cu.ready)return;cu.ready=false;
 /* shop */
 let shopTab='food';
 function openShop(){
-  const body=shopTab==='food'?Object.entries(FOODS).map(([k,f])=>`<button class="item ${W.wallet<f.pr?'poor':''}" data-buy="food" data-k="${k}"><span>${f.e}</span>${f.n}<small>+${f.f} сытости${f.m?`, +${f.m} игры`:''} · есть ${W.pantry[k]}</small><b class="pr">${f.pr} ⭐</b></button>`).join('')
-    :Object.entries(DECOR).map(([k,d])=>{const has=W.decor.has(k);return `<button class="item ${has?'has':W.wallet<d.pr?'poor':''}" data-buy="decor" data-k="${k}"><span>${d.e}</span>${d.n}<small>${d.d}</small><b class="pr">${has?'уже есть':d.pr+' ⭐'}</b></button>`}).join('');
-  modal(`<h2>Магазин</h2><p class="muted">У вас ⭐ ${W.wallet}. Монетки общие, покупки тоже.</p><div class="tabs"><button class="${shopTab==='food'?'on':''}" data-tab="food">Еда</button><button class="${shopTab==='decor'?'on':''}" data-tab="decor">Для комнаты</button></div><div class="shop">${body}</div>`);
+  const body=shopTab==='walls'?Object.entries(WALLS).map(([k,w])=>{const has=k===''||W.walls.has(k),on=W.wallp===k;return `<button class="item ${has?'has':W.wallet<w.pr?'poor':''}" data-wall="${k}"><span style="display:block;height:44px;border-radius:10px;margin-bottom:4px;background:${w.c[0]}"></span>${w.e} ${w.n}<small>${on?'сейчас висят':has?'нажми, чтобы поклеить':''}</small><b class="pr">${on?'✓':has?'есть':w.pr+' ⭐'}</b></button>`}).join('')
+    :shopTab==='food'?Object.entries(FOODS).map(([k,f])=>`<button class="item ${W.wallet<f.pr?'poor':''}" data-buy="food" data-k="${k}"><span>${f.e}</span>${f.n}<small>+${f.f} сытости${f.m?`, +${f.m} игры`:''} · есть ${W.pantry[k]}</small><b class="pr">${f.pr} ⭐</b></button>`).join('')
+    :Object.entries(DECOR).map(([k,d])=>{const has=W.decor.has(k);return `<button class="item ${has?'has':W.wallet<d.pr?'poor':''}" data-buy="decor" data-k="${k}"><span>${d.e}</span>${d.n}<small>${d.d}</small><b class="pr">${has?'уже есть':d.pr+' ⭐'}</b></button>`}).join('')+`<button class="item ${W.guest?'has':W.wallet<GUEST.pr?'poor':''}" data-a="guest"><span>🐈</span>Позвать Ириску<small>Подружка в гости на ${GUEST.h} часа</small><b class="pr">${W.guest?'в гостях':GUEST.pr+' ⭐'}</b></button>`;
+  modal(`<h2>Магазин</h2><p class="muted">У вас ⭐ ${W.wallet}. Монетки общие, покупки тоже.</p><div class="tabs"><button class="${shopTab==='food'?'on':''}" data-tab="food">Еда</button><button class="${shopTab==='decor'?'on':''}" data-tab="decor">Комната</button><button class="${shopTab==='walls'?'on':''}" data-tab="walls">Обои</button></div><div class="shop">${body}</div>`);
 }
 
 /* day: gift + tasks */
@@ -564,18 +617,18 @@ $('#scene').addEventListener('pointermove',e=>{
   $('#mpg').style.width=Math.min(100,washP)+'%';
   if(washP>=100){$('#mode').classList.remove('on');mode='';const away=wasAway();record('wash');buzz('medium');setFace('happy',2000);fxCat('✨');fxCat('🫧');say(away?'Чистый и больше не скучаю 😻':'Блестящий, как новенький ✨')}
 });
-$('#mstop').onclick=()=>{if(mode==='play')endPlay(false);else{mode='';$('#mode').classList.remove('on');render()}};
+$('#mstop').onclick=()=>{if(mode==='rally'){live({t:'stop'});return endRally('Хватит на сегодня 😸')}if(mode==='play')endPlay(false);else{mode='';$('#mode').classList.remove('on');render()}};
 
 /* ---------- wear ---------- */
 function openWear(){
   const w=W.wear||{};
   const dec=new Date().getMonth()===11;
   modal(`<h2>Наряды</h2><p class="muted">Новые вещи открываются с уровнем. Уровень растёт от любой заботы, ваши сердечки складываются. Сейчас ❤️ ${W.xp}, уровень ${W.lvl}.</p><div class="prev">${catSVG()}</div>`+
-  [['h','Голова'],['n','Шея'],['g','Глаза']].map(([g,t])=>`<div class="wgrp"><h3>${t}</h3><div class="wear">${WEAR[g].map(o=>{const lock=W.lvl<o.lv&&!(o.id==='santa'&&dec);return `<button class="wi ${(w[g]||'')===o.id?'on':''} ${lock?'lock':''}" data-wg="${g}" data-wi="${o.id}" data-lv="${lock?o.lv:0}"><span>${lock?'🔒':o.e}</span>${o.n}${lock?`<br><small>ур. ${o.lv}</small>`:''}</button>`}).join('')}</div></div>`).join(''));
+  [['h','Голова'],['b','Одёжка'],['n','Шея'],['g','Глаза']].map(([g,t])=>`<div class="wgrp"><h3>${t}</h3><div class="wear">${WEAR[g].map(o=>{const lock=W.lvl<o.lv&&!(o.id==='santa'&&dec);return `<button class="wi ${(w[g]||'')===o.id?'on':''} ${lock?'lock':''}" data-wg="${g}" data-wi="${o.id}" data-lv="${lock?o.lv:0}"><span>${lock?'🔒':o.e}</span>${o.n}${lock?`<br><small>ур. ${o.lv}</small>`:''}</button>`}).join('')}</div></div>`).join(''));
 }
 function putOn(g,id,lv){
   if(+lv)return toast(`Откроется на ${lv} уровне`);
-  const w=Object.assign({h:'',n:'',g:''},W.wear||{});w[g]=id;w.ts=Date.now();me.wear=w;save();publish();W=world();render();openWear();buzz('light');
+  const w=Object.assign({h:'',n:'',g:'',b:''},W.wear||{});w[g]=id;w.ts=Date.now();me.wear=w;setTimeout(()=>moment('wear1','Первая обновка','🎀'),300);save();publish();W=world();render();openWear();buzz('light');
 }
 
 /* ---------- note ---------- */
@@ -603,7 +656,9 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.close!==undefined)return closeModal();
   if(b.id==='menu')return modal(`<h2>Меню</h2>
-    <button class="btn" data-a="help">Как играть</button>
+    <button class="btn" data-a="album">📸 Альбом (${W.album.length})</button>
+    ${new Date().getMonth()===11&&!isNY()?`<button class="btn ghost" data-a="nyletter">🎄 Новогоднее письмо${me.nyl.t?' ✓':''}</button>`:''}
+    <button class="btn ghost" data-a="help">Как играть</button>
     <button class="btn ghost" data-a="setup">Игрок, имя и код комнаты</button>
     <button class="btn ghost" data-a="rename">Переименовать котика</button>
     <button class="btn ghost" data-a="invite">Позвать ${me.p===2?'Макса':'Аню'}</button>
@@ -622,9 +677,20 @@ document.addEventListener('click',e=>{
   if(a==='gift')return openGift();
   if(a==='claim'){const t=dkey(Date.now());if(W.tasksDone&&!me.tasks.includes(t)){me.tasks.push(t);me.tasks=me.tasks.slice(-40);earn(20,'за задания дня');setFace('happy',1500);say('Вы лучшие хозяева! 💞')}return openDay()}
   if(b.id==='coins')return openShop();
+  if(b.dataset.send)return sendLove(b.dataset.send);
+  if(a==='giftok'){const k=$('#gift').dataset.k;$('#gift').classList.remove('on');return sendLove(k)}
+  if(a==='giftclose'){$('#gift').classList.remove('on');return}
+  if(a==='sleep')return putToSleep();
+  if(a==='album')return openAlbum();
+  if(a==='guest')return inviteGuest();
+  if(a==='nyletter')return openNYLetter();
+  if(a==='nysave'){me.nyl={t:$('#nyt').value.trim(),ts:Date.now()};save();publish();closeModal();toast('Письмо под ёлкой 🎄 Откроется 31 декабря');return}
+  if(a==='nygift')return openNYGift();
+  if(b.dataset.wall!==undefined){const k=b.dataset.wall,wl=WALLS[k];if(k===''||W.walls.has(k)){me.wallp={v:k,ts:Date.now()};save();publish();W=world();render();return openShop()}
+    if(W.wallet<wl.pr)return toast(`Не хватает ${wl.pr-W.wallet} ⭐`);me.spent=(me.spent||0)+wl.pr;me.walls.push(k);me.wallp={v:k,ts:Date.now()};save();publish();W=world();render();moment('wall-'+k,`Новые обои: ${wl.n.toLowerCase()}`,wl.e);return openShop()}
   if(b.dataset.tab){shopTab=b.dataset.tab;return openShop()}
   if(b.dataset.buy){if(buy(b.dataset.buy,b.dataset.k)&&b.dataset.buy==='decor'){closeModal();setFace('happy',1500);say('Ого, обновка! Мяу 😻');return}return openShop()}
-  if(b.dataset.game){const g=b.dataset.game;cg&&(cg.run=false);closeModal();if(g==='laser')return startPlay();if(g==='catch')return startCatch();if(g==='memory')return startMemory();if(g==='cups')return startCups(1)}
+  if(b.dataset.game){const g=b.dataset.game;cg&&(cg.run=false);closeModal();if(g==='rally')return startRally();if(g==='laser')return startPlay();if(g==='catch')return startCatch();if(g==='memory')return startMemory();if(g==='cups')return startCups(1)}
   if(b.dataset.mc)return flip(+b.dataset.mc);
   if(b.dataset.cup)return pickCup(+b.dataset.cup);
   if(a==='wash'&&!mode)return startWash();
@@ -646,13 +712,17 @@ document.addEventListener('click',e=>{
     <p>🎁 Каждый день у каждого свой подарок, а за общие задания дня каждый получает 20 ⭐.</p>
     <p>😿 Если никто не заходил больше суток, котик скучает. Зайдите вместе каждый день, и растёт 🔥 серия.</p>
     <p>🎀 За заботу копятся сердечки, растёт уровень, котик подрастает и открываются наряды.</p>
-    <p>✉️ Через котика можно оставлять друг другу записки.</p>`);
+    <p>✉️ Через котика можно оставлять записки и отправлять 💋 поцелуй, 🤗 обнимашку или 🐾 мур.</p>
+    <p>🌙 Вечером после 21:00 котика нужно уложить спать. 🚽 Лоток надо убирать, нажми на него, когда он грязный.</p>
+    <p>💞 Если гладить котика одновременно, будет двойное мурчание. А в «Клубок вдвоём» играйте, когда оба в игре.</p>
+    <p>📸 Котик сам собирает альбом ваших милых моментов, он в меню.</p>
+    <p>🔔 Бот напомнит в Telegram, если котик голодный, лоток грязный или пора спать, и скажет, что сделал второй.</p>`);
 });
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&$('#mc [data-close]'))closeModal()});
 $('#modal').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pnm')$('[data-a="savename"]').click()});
 
 /* ---------- network ---------- */
-function payload(){return{v:1,id:me.id,p:me.p,name:me.name,ev:me.ev.slice(-90),xp:me.xp||0,days:me.days.slice(-90),born:me.born,wear:me.wear,pname:me.pname,note:me.note,earned:me.earned||0,spent:me.spent||0,bought:me.bought,used:me.used,decor:me.decor,lastTs:me.lastTs||0,seen:Date.now()}}
+function payload(){return{v:1,id:me.id,p:me.p,name:me.name,ev:me.ev.slice(-90),xp:me.xp||0,days:me.days.slice(-90),born:me.born,wear:me.wear,pname:me.pname,note:me.note,earned:me.earned||0,spent:me.spent||0,bought:me.bought,used:me.used,decor:me.decor,album:me.album.slice(-80),walls:me.walls,wallp:me.wallp,send:me.send,nyl:me.nyl,tg:tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:(me.tg||0),tz:-new Date().getTimezoneOffset(),nyg:me.nyg,lastTs:me.lastTs||0,seen:Date.now()}}
 function publish(){if(mq&&mq.connected&&me.p&&me.code){try{mq.publish(mq.base+me.p,JSON.stringify(payload()),{qos:1,retain:true})}catch(e){}}}
 function mergeMine(o){ // my own retained copy (other device / cleared storage): union it in
   const key=e=>e.a+e.ts;const have=new Set(me.ev.map(key));let ch=false;
@@ -662,6 +732,10 @@ function mergeMine(o){ // my own retained copy (other device / cleared storage):
   ['earned','spent'].forEach(f=>{if((o[f]||0)>(me[f]||0)){me[f]=o[f];ch=true}});
   ['bought','used'].forEach(f=>{for(const k in (o[f]||{}))if(o[f][k]>(me[f][k]||0)){me[f][k]=o[f][k];ch=true}});
   (o.decor||[]).forEach(d=>{if(!me.decor.includes(d)){me.decor.push(d);ch=true}});
+  (o.walls||[]).forEach(d=>{if(!me.walls.includes(d)){me.walls.push(d);ch=true}});
+  (o.album||[]).forEach(m=>{if(!me.album.some(x=>x.id===m.id)){me.album.push(m);ch=true}});
+  (o.nyg||[]).forEach(y=>{if(!me.nyg.includes(y)){me.nyg.push(y);ch=true}});
+  ['wallp','send','nyl'].forEach(f=>{if(o[f]&&(o[f].ts||0)>((me[f]||{}).ts||0)){me[f]=o[f];ch=true}});
   if(o.born&&(!me.born||o.born<me.born)){me.born=o.born;ch=true}
   ['wear','pname','note'].forEach(f=>{if(o[f]&&(o[f].ts||0)>((me[f]||{}).ts||0)){me[f]=o[f];ch=true}});
   if((o.lastTs||0)>(me.lastTs||0))me.lastTs=o.lastTs;
@@ -674,18 +748,21 @@ function connect(){
   const base='ponchikpet/v1/'+encodeURIComponent(me.code)+'/';
   try{mq=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId:'pp'+me.id+Math.random().toString(36).slice(2,6),clean:true,reconnectPeriod:3000,connectTimeout:10000,keepalive:30})}catch(e){mq=null;return status()}
   mq.base=base;
+  try{if(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user){me.tg=tg.initDataUnsafe.user.id;save()}}catch(e){}
   mq.on('connect',()=>{mq.subscribe(base+'+',{qos:1});publish();status()});
   mq.on('close',status);mq.on('offline',status);
   mq.on('message',(topic,buf)=>{
     let o;try{o=JSON.parse(buf.toString())}catch(e){return}
+    if(topic===base+'live'){if(o&&o.p!==me.p&&Date.now()-(o.ts||0)<15e3)onLive(o);return}
     const p=+topic.slice(base.length);if(!o||!(p===1||p===2))return;o.p=p;
     if(p===me.p){if(o.id!==me.id)mergeMine(o);W=world();return render()}
     const prev=others[p];others[p]=o;mate=o;
     // tell me what the other one just did
     const fresh=(o.ev||[]).filter(e=>e.ts>lastSeenEv&&e.ts>Date.now()-5*60e3&&(!prev||!(prev.ev||[]).some(x=>x.ts===e.ts)));
-    if(fresh.length){const e=fresh[fresh.length-1];{const P=W.pname==='Пончик',obj=e.a==='play'?(P?'с Пончиком':'с котиком'):(P?'Пончика':'котика');toast(`${nameOf(p)} ${VERB[e.a]?VERB[e.a](p):''} ${obj} ${e.a==='feed'&&FOODS[e.k]?FOODS[e.k].e:e.a==='play'?'🧶':e.a==='wash'?'🫧':'💗'}`)}}
+    if(fresh.length){const e=fresh[fresh.length-1];{const P=W.pname==='Пончик',obj=['litter','guest'].includes(e.a)?'':e.a==='play'?(P?'с Пончиком':'с котиком'):(P?'Пончика':'котика');toast(`${nameOf(p)} ${VERB[e.a]?VERB[e.a](p):''} ${obj} ${e.a==='feed'&&FOODS[e.k]?FOODS[e.k].e:e.a==='play'?'🧶':({wash:'🫧',sleep:'🌙',litter:'✨',guest:'🐈'}[e.a]||'💗')}`)}}
     const evMax=Math.max(0,...(o.ev||[]).map(e=>e.ts));if(evMax>lastSeenEv){lastSeenEv=evMax;LS.set('pet-seen-ev',lastSeenEv)}
     if(o.note&&o.note.t&&prev&&(!prev.note||prev.note.ts!==o.note.ts))toast(`✉️ Новая записка от ${gen(p)}`);
+    if(o.send&&o.send.ts>me.seenSend&&Date.now()-o.send.ts<3*864e5)showSend(o);
     W=world();render();
   });
 }
@@ -695,6 +772,79 @@ setInterval(()=>{W=world();if(!mode&&Date.now()>faceUntil)render()},60e3);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){W=world();render();publish()}});
 // mark partner note as read once it is on screen
 setInterval(()=>{if(mate&&mate.note&&mate.note.ts>me.seenNote&&document.visibilityState==='visible'){setTimeout(()=>{me.seenNote=mate.note.ts;save()},4000)}},5000);
+
+/* ---------- sleep, litter, guest ---------- */
+function guestSVG(){return catSVG({},'happy').replace(/#f2a65a/g,'#b9b4c7').replace(/#d9843a/g,'#8e88a0').replace(/#ffe0b8/g,'#f6f3fa').replace(/#f7b778/g,'#d4cfe0').replace(' class="tail"',' class="tail" style="animation-delay:-1.3s"')}
+function putToSleep(){if(W.asleep)return;record('sleep');buzz('soft');setFace('sleep',2500);say('Спокойной ночи… мрр 🌙',3000);fxCat('💤')}
+function cleanLitter(){if(W.litter<15)return say('Лоток и так чистый ✨');const dirty=W.litter>=60;record('litter');buzz('medium');fxCat('✨');setFace('happy',1500);say(dirty?'Фух, спасибо! Так намного лучше 😺':'Чистота! Мяу');earn(2,'за чистый лоток')}
+$('#room').addEventListener('click',e=>{if(e.target.closest('[data-litter]')&&!mode)cleanLitter()});
+function inviteGuest(){if(W.guest)return toast('Ириска и так в гостях');if(W.wallet<GUEST.pr)return toast(`Не хватает ${GUEST.pr-W.wallet} ⭐`);me.spent=(me.spent||0)+GUEST.pr;save();record('guest');closeModal();setFace('happy',2000);say('Ириска пришла! Ура! 😻',3000);moment('guest1','К Пончику в гости пришла Ириска','🐈')}
+
+/* ---------- courier ---------- */
+function sendLove(k){me.send={k,ts:Date.now()};save();publish();buzz('medium');anim('jump');fxCat(SEND[k].e);fxCat(SEND[k].e);say(`Отнесу ${SEND[k].t}! Мяу`,2200);moment('send-'+k,`Первый раз котик отнёс ${SEND[k].t}`,SEND[k].e)}
+function showSend(o){me.seenSend=o.send.ts;save();const k=SEND[o.send.k];if(!k)return;
+  const g=$('#gift');g.innerHTML=`<div class="big">${k.e}</div><p>${esc(W.pname)} принёс тебе ${k.t} от ${esc(gen(o.p))}</p><button class="btn" style="max-width:300px" data-a="giftok">${o.send.k==='kiss'?'Поцеловать в ответ 💋':o.send.k==='hug'?'Обнять в ответ 🤗':'Мурр в ответ 🐾'}</button><button class="lnk" data-a="giftclose" style="margin-top:6px">Закрыть</button>`;
+  g.dataset.k=o.send.k;g.classList.add('on');buzz('heavy');
+  for(let i=0;i<10;i++)setTimeout(()=>{const e=document.createElement('div');e.className='fx';e.textContent=k.e;e.style.cssText=`position:fixed;left:${10+Math.random()*80}%;top:${30+Math.random()*50}%;z-index:41`;document.body.appendChild(e);setTimeout(()=>e.remove(),1500)},i*120)}
+
+/* ---------- album ---------- */
+function moment(id,t,e){if(W.album.some(m=>m.id===id)||me.album.some(m=>m.id===id))return;me.album.push({id,t,e,ts:Date.now(),w:Object.assign({},W.wear||{})});save();publish();W=world();setTimeout(()=>toast(`📸 Новый момент в альбоме: ${t}`,3200),900)}
+function checkMoments(){W=world();
+  if(!W.ev.length&&!me.born)return;
+  moment('born','Пончик переехал жить к вам','🏠');
+  if(W.ev.some(e=>e.a==='feed'))moment('feed1','Первый ужин','🍽️');
+  if(W.ev.some(e=>e.a==='play'))moment('game1','Первая игра','🎮');
+  if(W.ev.some(e=>e.a==='sleep'))moment('sleep1','Первый раз уложили спать','🌙');
+  if(W.todayBy.length===2)moment('both1','Первый день, когда пришли оба','💞');
+  [3,7,14,30,60,100].forEach(n=>{if(W.streak>=n)moment('streak'+n,`${n} ${plural(n,'день','дня','дней')} подряд с котиком`,'🔥')});
+  for(let l=2;l<=W.lvl;l++)moment('lvl'+l,`${W.pname} подрос до ${l} уровня`,'⬆️');
+  W.decor.forEach(d=>DECOR[d]&&moment('decor-'+d,`Купили: ${DECOR[d].n.toLowerCase()}`,DECOR[d].e));
+  if(isNY())moment('ny'+nyYear(),`Новый ${nyYear()} год вместе`,'🎄');
+}
+function openAlbum(){const a=W.album.slice().reverse();
+  modal(`<h2>Альбом</h2><p class="muted">Милые моменты, котик сам их запоминает. Всего: ${a.length}</p><div class="alb">${a.map((m,i)=>`<div class="mo" style="--r:${(i%2?1:-1)*(1+i%3)}deg"><div class="pc">${catSVG(m.w||{},'happy')}<span class="em">${m.e||'📸'}</span></div><b>${esc(m.t)}</b><small>${new Date(m.ts).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</small></div>`).join('')||'<p>Пока пусто. Позаботьтесь о котике, и тут появятся фото.</p>'}</div>`)}
+
+/* ---------- live: pet together + yarn rally ---------- */
+let mateLivePet=0,myPetTs=0,lastDouble=+(LS.get('pet-dbl')||0),rally=null;
+function live(o){if(mq&&mq.connected&&me.p)try{mq.publish(mq.base+'live',JSON.stringify(Object.assign({p:me.p,ts:Date.now()},o)),{qos:0})}catch(e){}}
+const mateOn=()=>mate&&Date.now()-(mate.seen||0)<60e3;
+function doublePurr(){if(Date.now()-lastDouble<4e3)return;const bonus=Date.now()-lastDouble>10*60e3;lastDouble=Date.now();LS.set('pet-dbl',lastDouble);
+  buzz('heavy');setFace('purr',2600);for(let i=0;i<8;i++)setTimeout(()=>fxCat(['💗','💞','💖'][i%3]),i*110);say('Двойное мурчание! Мрррр 💞',2600);if(bonus)earn(2,'гладили вместе');moment('double1','Первый раз гладили вдвоём','💞')}
+function onLive(o){
+  if(o.t==='pet'){mateLivePet=Date.now();if(Date.now()-myPetTs<3500)doublePurr();else if(!mode){fxCat('💗');}return}
+  if(o.t==='ball'){startCatchBall(o.n||0);return}
+  if(o.t==='miss'){if(rally){endRally(`${nameOf(o.p)} не поймал${o.p===2?'а':''}. Серия: ${o.n}`)}return}
+  if(o.t==='stop'){if(rally)endRally('Игра закончилась')}
+}
+function startRally(){if(!mateOn())return toast(`${nameOf(3-me.p)} сейчас не в игре. Позови, и играйте вместе!`);
+  rally={n:0,hold:true};mode='rally';render();$('#mode').classList.add('on');$('#mtxt').textContent='Кидай клубок: нажми на него!';$('#mpg').style.width='0';
+  showBall(50,70,true);say('Кидай! Мяу!',1500)}
+function showBall(x,y,still){const b=$('#ball');b.style.transition='none';b.style.left=x+'%';b.style.top=y+'%';b.classList.add('on');if(!still)void b.offsetWidth}
+function throwBall(){if(!rally||!rally.hold)return;rally.hold=false;const b=$('#ball');b.style.transition='top .6s ease-in,left .6s';b.style.top='-15%';b.style.left=(30+Math.random()*40)+'%';buzz('light');anim('jump');
+  setTimeout(()=>b.classList.remove('on'),600);live({t:'ball',n:rally.n});$('#mtxt').textContent=`Летит к ${gen(3-me.p)}… Серия: ${rally.n}`}
+function startCatchBall(n){
+  if(!rally){if(mode)return live({t:'miss',n});rally={n,hold:false};mode='rally';render();$('#mode').classList.add('on');toast(`${nameOf(3-me.p)} кинул${me.p===1?'а':''} тебе клубок! Лови!`)}
+  rally.n=n;rally.hold=false;rally.flying=true;$('#mtxt').textContent=`Лови клубок! Серия: ${n}`;
+  const x=15+Math.random()*70,b=$('#ball');b.style.transition='none';b.style.left=x+'%';b.style.top='-12%';b.classList.add('on');void b.offsetWidth;
+  const dur=Math.max(1.3,2.6-n*.12);b.style.transition=`top ${dur}s linear, left ${dur}s ease-in-out`;b.style.top='96%';b.style.left=(15+Math.random()*70)+'%';
+  clearTimeout(rally.tm);rally.tm=setTimeout(()=>{if(rally&&rally.flying){rally.flying=false;b.classList.remove('on');live({t:'miss',n});endRally(`Клубок упал! Серия: ${n}`)}},dur*1000-80)}
+$('#ball').addEventListener('pointerdown',e=>{e.stopPropagation();if(!rally)return;const b=$('#ball');
+  if(rally.flying){rally.flying=false;clearTimeout(rally.tm);const r=b.getBoundingClientRect(),sc=$('#scene').getBoundingClientRect();b.style.transition='none';b.style.left=((r.left+r.width/2-sc.left)/sc.width*100)+'%';b.style.top=((r.top+r.height/2-sc.top)/sc.height*100)+'%';
+    rally.n++;rally.hold=true;buzz('medium');anim('jump');fx('🐾',e.clientX,e.clientY);$('#mtxt').textContent=`Поймал${me.p===2?'а':''}! Серия: ${rally.n}. Кидай обратно`;$('#mpg').style.width=Math.min(100,rally.n*10)+'%';
+    const k='pet-rally-'+dkey(Date.now()),c=+(LS.get(k)||0);if(c<15){LS.set(k,c+1);me.earned=(me.earned||0)+1;save();publish();W=world();$('#cn').textContent=W.wallet}
+    if(rally.n===10)moment('rally10','Клубок 10 раз подряд вдвоём','🧶');return}
+  if(rally.hold)throwBall()});
+function endRally(t){if(!rally)return;clearTimeout(rally.tm);const n=rally.n;rally=null;mode='';$('#ball').classList.remove('on');$('#mode').classList.remove('on');record('play','rally');setFace('happy',1800);say(t,2600);render()}
+
+/* ---------- new year ---------- */
+const isNY=()=>{const d=new Date();return d.getMonth()===11&&d.getDate()===31||d.getMonth()===0&&d.getDate()<=2};
+const nyYear=()=>{const d=new Date();return d.getMonth()===11?d.getFullYear()+1:d.getFullYear()};
+function openNYLetter(){modal(`<h2>Новогоднее письмо 🎄</h2><p class="muted">Напиши письмо для ${esc(gen(3-me.p))}. Котик спрячет его под ёлку, и ${me.p===1?'Аня':'Макс'} прочитает его только 31 декабря.</p><textarea id="nyt" maxlength="600" placeholder="Дорогая Аня…"></textarea><button class="btn" data-a="nysave">Спрятать под ёлку</button>`,()=>{$('#nyt').value=me.nyl.t||''})}
+function openNYGift(){const y=nyYear();if(me.nyg.includes(y))return;me.nyg.push(y);me.earned=(me.earned||0)+50;me.bought.caviar=(me.bought.caviar||0)+2;save();publish();W=world();render();buzz('heavy');
+  const l=mate&&mate.nyl&&mate.nyl.t?mate.nyl:null;
+  for(let i=0;i<14;i++)setTimeout(()=>{const e=document.createElement('div');e.className='fw';e.textContent=['🎆','🎇','✨','❄️'][i%4];e.style.cssText=`position:fixed;left:${8+Math.random()*84}%;top:${8+Math.random()*60}%;z-index:41`;document.body.appendChild(e);setTimeout(()=>e.remove(),1700)},i*150);
+  modal(`<h2>С Новым ${y} годом! 🎄</h2><p style="font-size:54px;text-align:center;margin:6px 0">🎁🍣⭐</p><p style="text-align:center;font-weight:800">Подарок от Пончика: 50 ⭐ и 2 икры</p>${l?`<div class="note"><small>Письмо от ${esc(gen(mate.p))} из-под ёлки</small><p>${esc(l.t)}</p></div>`:`<p class="muted">${esc(nameOf(3-me.p))} не успел${me.p===1?'а':''} спрятать письмо, но очень тебя любит 💞</p>`}<button class="btn" data-close>Ура!</button>`);
+  moment('ny'+y,`Новый ${y} год вместе`,'🎄')}
 
 /* ---------- start ---------- */
 try{if(tg){tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#2a1c3b');tg.setBackgroundColor&&tg.setBackgroundColor('#2a1c3b');tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}}catch(e){}
