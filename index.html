@@ -6,6 +6,7 @@
 <title>Домик Пончика</title>
 <meta name="claude:search" content="Кооперативная игра-бродилка для двоих: каждый ходит своим персонажем по ночному домику кота и видит напарника вживую. Нужно вместе вставать на кнопки, открывать шкатулку, дёргать рычаги, вести друг друга по невидимому лабиринту и варить зелье. Похожа на escape room и кооперативные пиксельные приключения.">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -47,6 +48,7 @@ p{margin:0 0 10px}.muted{color:var(--soft);font-size:14px}
 .btn.ghost{background:transparent;color:var(--gold);border:2px solid var(--gold)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
 input{width:100%;font:700 19px Nunito,sans-serif;text-align:center;letter-spacing:1px;color:var(--ink);background:var(--bg2);border:2px solid var(--line);border-radius:14px;min-height:52px;padding:8px 12px}
+#mc .row{display:flex;gap:8px}#mc .row input{flex:1}#mc .row .btn{width:auto;margin:0;padding:0 14px;flex:none}
 label{display:block;font-weight:800;margin:12px 0 6px;font-size:15px}
 .ok{color:var(--mint);font-weight:800}
 .shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -70,6 +72,33 @@ label{display:block;font-weight:800;margin:12px 0 6px;font-size:15px}
 details{margin-top:10px}summary{cursor:pointer;color:var(--soft);font-weight:800;min-height:44px;display:flex;align-items:center}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}}
 @media(max-width:370px){.pad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px)}.jars{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#fin{position:fixed;inset:0;z-index:30;display:none;overflow:hidden;background:radial-gradient(120% 80% at 50% 0,#5a2d6b 0,#2a1c3b 55%,#160e22 100%);color:var(--ink)}
+#fin.on{display:block}
+#fin .sky i{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;animation:tw2 3s ease-in-out infinite}
+@keyframes tw2{50%{opacity:.2}}
+.fh{position:absolute;bottom:-40px;pointer-events:none;animation:rise linear forwards;color:var(--rose)}
+@keyframes rise{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:1}100%{transform:translateY(-115vh) rotate(var(--r));opacity:0}}
+.finin{position:relative;height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px;gap:14px}
+.fintitle{font:700 28px/1.15 Comfortaa,sans-serif;color:var(--gold);text-align:center;text-wrap:balance;opacity:0;animation:fade 1s .3s forwards}
+@keyframes fade{to{opacity:1}}
+.env{position:relative;width:min(300px,80vw);aspect-ratio:3/2;cursor:pointer;border:0;background:none;padding:0;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-1.5deg)}}
+.env svg{width:100%;height:100%;overflow:visible}
+.env .flap{transform-origin:50% 0;transition:transform .7s ease}
+.env.open{animation:none}.env.open .flap{transform:scaleY(-1)}
+.tap{font-weight:800;color:var(--soft);animation:tw2 1.6s ease-in-out infinite}
+.letter,.crew,.finbtns,.stats2{position:relative;z-index:2}.fh{z-index:1}.stats2{color:var(--gold);font-weight:800;text-align:center}
+.letter{width:100%;max-height:62vh;overflow:auto;background:#fff8ec;color:#4a2b20;border-radius:20px;padding:22px 20px 18px;box-shadow:0 20px 40px -18px #000;transform:translateY(40px) rotate(-1deg);opacity:0;transition:transform .8s cubic-bezier(.2,.9,.3,1.2),opacity .6s;background-image:repeating-linear-gradient(#fff8ec 0 31px,#f2dccd 31px 32px);font-size:17px;line-height:32px}
+.letter.on{transform:rotate(-1deg);opacity:1}
+.letter p{margin:0 0 0;opacity:0;transition:opacity .8s}.letter p.on{opacity:1}
+.letter .hi{font:700 22px Comfortaa,sans-serif;color:#d94a6e}
+.letter .sig{text-align:right;font:700 19px Comfortaa,sans-serif;color:#d94a6e}
+.letter .ps{font-size:14px;color:#8b6b5e}
+.stamp{display:inline-block;font:700 18px Comfortaa,sans-serif;color:#d94a6e;border:3px solid #d94a6e;border-radius:10px;padding:2px 10px;transform:rotate(-8deg);margin:6px 0}
+.crew{width:min(260px,70vw);opacity:0;transition:opacity 1s}.crew.on{opacity:1}
+.finbtns{display:flex;gap:8px;width:100%}.finbtns .btn{margin-top:0}
+@media(prefers-reduced-motion:reduce){.env,.fh,.tap,#fin .sky i{animation:none}.letter,.letter p{transition:none}}
 </style>
 </head>
 <body>
@@ -80,19 +109,20 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--soft);font-weight:800
   <div class="ctl">
     <div class="side" id="who"></div>
     <div class="pad" id="pad"><button class="u" data-d="u" aria-label="Вверх">↑</button><button class="l" data-d="l" aria-label="Влево">←</button><button class="d" data-d="d" aria-label="Вниз">↓</button><button class="r" data-d="r" aria-label="Вправо">→</button></div>
-    <div class="side r"><button class="lnk" id="help">Как играть</button><br><button class="lnk" id="swap">Сменить игрока</button></div>
+    <div class="side r"><button class="lnk" id="love" style="color:var(--rose)">♥ Послать сердечко</button><br><button class="lnk" id="help">Как играть</button><br><button class="lnk" id="swap">Сменить игрока</button></div>
   </div>
 </div>
 <div id="msg"></div>
+<div id="fin" aria-live="polite"></div>
 <div id="modal"><div class="card" id="mc"></div></div>
 <script>
 {
-const NOTE='Анечка, мы открыли все комнаты вместе! Даже когда что-то не выходит с первого раза, это просто «вот такая вот хуйня, Анечка», а вдвоём мы справимся с чем угодно. Мне с тобой хорошо в любом домике и в любой игре. Люблю тебя. Твой Макс';
 const OOPS=['Вот такая вот хуйня, Анечка.','Мимо! Вот такая вот хуйня, Анечка.','Пончик хихикает. Попробуйте ещё раз.','Не то. Пончик говорит, что вы почти у цели.'];
 const oops=()=>say(OOPS[Math.random()*OOPS.length|0]);
 const MAP=['#############','#.....H.....#','#...........#','######Z######','#....z......#','######E######','#...........#','#.4.........#','#...........#','######D######',
-'#wwwwwFwwwww#','#w...w.w...w#','#w.w.w...w.w#','#w.w.wwwww.w#','#w.w.......w#','#w.wwwww.www#','#w.....w...w#','######C######','#.........3.#','#.......2...#','#...........#',
+'#wwwwwFwwwww#','#w...w.w...w#','#w.w.w...w.w#','#w.w.wwwww.w#','#w.w.......w#','#w.wwwww.www#','#w.....w...w#','######C######','#v........3.#','#.......2...#','#...........#',
 '######B######','#...........#','#...1.......#','#.b.........#','######A######','#.a.........#','#.........c.#','#....s.t....#','#############'];
+const HEARTS=[[27,1],[26,11],[22,11],[24,10],[20,1],[19,11],[16,10],[6,11],[8,1],[4,1],[1,1],[2,11]];
 const COLS=13,ROWS=MAP.length,MAZE_START=[16,6];
 const DOORS={B:0,C:1,D:2,E:3,Z:4},OBJ={'1':0,'2':1,'3':2,'4':3,z:4};
 const roomOf=l=>(l%2===0?1:2);
@@ -102,12 +132,18 @@ const $=s=>document.querySelector(s);
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const norm=s=>s.trim().toLowerCase().replace(/ё/g,'е').replace(/\s+/g,'');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let st=LS.get('pd-state')||{p:0,name:'',solved:[],gate:false,pos:null};
+let st=Object.assign({code:'',p:0,name:'',solved:[],gate:false,pos:null,h:[],cat:false,t0:0,t1:0},LS.get('pd-state')||{});
 const save=()=>LS.set('pd-state',st);
-let me={x:0,y:0,rx:0,ry:0,d:'d',moving:0},mate=null,room=null,held=null,modalOpen=false,lastBump=0;
+let me={x:0,y:0,rx:0,ry:0,d:'d',moving:0,e:0},kit={x:0,y:0,rx:0,ry:0},mate=null,room=null,held=null,modalOpen=false,lastBump=0;
 const at=(y,x)=>(MAP[y]||'')[x]||'#';
-const solvedAll=()=>{const s=new Set(st.solved);if(mate&&Array.isArray(mate.s))mate.s.forEach(v=>Number.isInteger(v)&&v>=0&&v<5&&s.add(v));return s};
+const solvedAll=()=>{const s=new Set(st.solved);{const m=known();if(m&&Array.isArray(m.s))m.s.forEach(v=>Number.isInteger(v)&&v>=0&&v<5&&s.add(v))}return s};
 const live=()=>!!mate;
+let mq=null,mateLast=null,mateTs=0;const myId=Math.random().toString(36).slice(2,10);
+const known=()=>mate||mateLast;
+const heartsAll=()=>{const s=new Set(st.h);{const m=known();if(m&&Array.isArray(m.h))m.h.forEach(v=>Number.isInteger(v)&&v>=0&&v<HEARTS.length&&s.add(v))}return s};
+const heartAt=(y,x)=>HEARTS.findIndex(([a,b])=>a===y&&b===x);
+const vacPaused=()=>at(me.y,me.x)==='v'||(mate&&at(mate.y,mate.x)==='v');
+function vacCol(){const f=(Date.now()/380)%20;return 1+(f<10?f:20-f)}
 
 /* ---------- messages ---------- */
 function say(t,ms=2600){const m=$('#msg');m.textContent=t;m.classList.add('on');clearTimeout(m._t);m._t=setTimeout(()=>m.classList.remove('on'),ms)}
@@ -119,7 +155,7 @@ function shake(el){if(!el)return;oops();el.classList.remove('shake');void el.off
 function onPlate(p){return p&&(at(p.y,p.x)==='a'||at(p.y,p.x)==='b')}
 function gateOpen(){return st.gate||onPlate(mate)}
 function blocked(y,x){const c=at(y,x),S=solvedAll();
-  if(c==='#')return true;if(c in OBJ||c==='H'||c==='c')return true;
+  if(c==='#')return true;if(c in OBJ||c==='H')return true;if(c==='c'&&!st.cat)return true;
   if(c==='A')return !gateOpen()&&!(me.y===y&&me.x===x);
   if(c in DOORS)return !S.has(DOORS[c]);
   if(c==='w')return st.p!==roomOf(2)||solvedAll().has(2);
@@ -128,14 +164,17 @@ function blocked(y,x){const c=at(y,x),S=solvedAll();
 function step(d){if(modalOpen||me.moving)return;const[dy,dx]={u:[-1,0],d:[1,0],l:[0,-1],r:[0,1]}[d];me.d=d;const ny=me.y+dy,nx=me.x+dx,c=at(ny,nx);
   if(c==='w'&&st.p===roomOf(2)&&!solvedAll().has(2)){me.x=MAZE_START[1];me.y=MAZE_START[0];me.rx=me.x;me.ry=me.y;say('Бум! Вот такая вот хуйня, Анечка. Обратно ко входу.');sync();return}
   if(blocked(ny,nx)){bump(c);return}
-  me.x=nx;me.y=ny;me.moving=1;arrive(c)}
+  kit.x=me.x;kit.y=me.y;me.x=nx;me.y=ny;me.moving=1;arrive(c)}
 function bump(c){const now=Date.now();if(now-lastBump<500)return;lastBump=now;const S=solvedAll();
   if(c in OBJ)return openObj(OBJ[c]);
   if(c==='H')return finale();
-  if(c==='c')return say(['Мяу! Кнопки на полу держат дверь, пока на них кто-то стоит.','Мяу! Макс говорит, что Аня тут самая умная. Я проверю.','Мур. Я спрятал везде загадки, потому что вы мне нравитесь.','Мяу! Если что-то не выйдет, это просто «вот такая вот хуйня, Анечка».'][Math.random()*4|0],3500);
+  if(c==='c'){st.cat=true;kit.x=me.x;kit.y=me.y;kit.rx=me.x;kit.ry=me.y;save();say('Мяу! Пончик пойдёт с тобой. Кстати, я спрятал по домику 12 сердечек. Найдёте все?',4500);return}
+  if(false)return say(['Мяу! Кнопки на полу держат дверь, пока на них кто-то стоит.','Мяу! Макс говорит, что Аня тут самая умная. Я проверю.','Мур. Я спрятал везде загадки, потому что вы мне нравитесь.','Мяу! Если что-то не выйдет, это просто «вот такая вот хуйня, Анечка».'][Math.random()*4|0],3500);
   if(c==='A')return say(live()?'Дверь откроется, если напарник встанет на кнопку.':'Встань на круглую кнопку слева.');
   if(c in DOORS&&!S.has(DOORS[c]))return say(['Заперто. Сначала откройте шкатулку.','Заперто. Сначала разберитесь с рычагами.','Заперто. Сначала пройдите тёмный коридор.','Заперто. Сначала сварите зелье.','Последняя дверь. Замок с буквами слева.'][DOORS[c]])}
-function arrive(c){if((c==='a'||c==='b')&&!live()&&!st.gate){st.gate=true;save();say('Щёлк! Дверь открылась. Когда напарник будет рядом, кнопку придётся держать вдвоём.')}
+function arrive(c){const hi=heartAt(me.y,me.x);if(hi>=0&&!heartsAll().has(hi)){st.h.push(hi);save();const n=heartsAll().size;say(n===HEARTS.length?'Все 12 сердечек найдены! Пончик в восторге!':`Сердечко! Найдено ${n} из ${HEARTS.length}`);hud()}
+  if(c==='v'&&!vacPaused.was){say(live()?'Пылесос Жужа уснул, пока ты стоишь на кнопке. Напарник может пройти!':'Пылесос Жужа уснул, пока ты на кнопке.')}
+  if((c==='a'||c==='b')&&!live()&&!st.gate){st.gate=true;save();say('Щёлк! Дверь открылась. Когда напарник будет рядом, кнопку придётся держать вдвоём.')}
   if(c==='F'&&st.p===roomOf(2))solve(2);
   if(me.y===16&&me.x===6&&!solvedAll().has(2))say(st.p===roomOf(2)?'Тёмный коридор. Стены видит только напарник, слушай подсказки!':'Ты видишь стены коридора, а напарник нет. Веди его к рыбке!',3500);
   st.pos=[me.y,me.x];save();sync()}
@@ -145,15 +184,27 @@ function solve(l){if(solvedAll().has(l))return true;st.solved.push(l);save();syn
    ${l<4&&inside?`<p class="muted">${live()?'Напарник увидит это сам.':'Если напарник играет не вживую, скажи ему пароль:'}</p>${live()?'':`<div class="big">${PASS[l].toUpperCase()}</div>`}`:''}`);return false}
 
 /* ---------- presence ---------- */
-function sync(){if(!room)return;room.presence({p:st.p,n:(st.name||'').slice(0,16),x:me.x,y:me.y,d:me.d,s:st.solved.slice(0,5)}).catch(()=>{})}
+function payload(){return{p:st.p,n:(st.name||'').slice(0,16),x:me.x,y:me.y,d:me.d,s:st.solved.slice(0,5),h:st.h.slice(0,12),e:me.e}}
+function sync(){if(mq&&mq.connected&&st.p){try{mq.publish(mq.base+st.p,JSON.stringify(Object.assign(payload(),{id:myId,ts:Date.now()})),{qos:0,retain:true})}catch(e){}}if(!room)return;room.presence({p:st.p,n:(st.name||'').slice(0,16),x:me.x,y:me.y,d:me.d,s:st.solved.slice(0,5),h:st.h.slice(0,12),e:me.e}).catch(()=>{})}
 function readPeers(peers){let best=null;for(const pp of peers){if(pp.sameTab||pp.kind!=='viewer')continue;const v=pp.presence||{};if((v.p===1||v.p===2)&&Number.isInteger(v.x)&&Number.isInteger(v.y)){if(!best||pp.updatedAt>best.updatedAt)best=pp}}
   const v=best&&best.presence;
   if(v&&v.p===st.p&&st.p){say(`Вы оба выбрали игрока ${st.p}. Кому-то нужно нажать «Сменить игрока».`,4000)}
   const had=!!mate;
-  mate=v&&v.p!==st.p?{p:v.p,n:typeof v.n==='string'?v.n.slice(0,16):'',x:v.x,y:v.y,d:v.d,s:v.s,rx:mate?mate.rx:v.x,ry:mate?mate.ry:v.y}:null;
+  mate=v&&v.p!==st.p?mateLast={p:v.p,n:typeof v.n==='string'?v.n.slice(0,16):'',x:v.x,y:v.y,d:v.d,s:v.s,h:v.h,e:typeof v.e==='number'?v.e:0,rx:mate?mate.rx:v.x,ry:mate?mate.ry:v.y}:null;
   if(mate&&!had)say(`${mate.n||'Напарник'} в домике!`);
   status();hud()}
-function status(){const el=$('#st');el.innerHTML=`<i class="${mate?'on':''}"></i><span></span>`;el.querySelector('span').textContent=mate?`${mate.n||'Напарник'} рядом`:room?'Ждём напарника':'Играем голосом'}
+function mqConnect(){if(room||!window.mqtt||!st.code)return status();try{mq&&mq.end(true)}catch(e){}mate=null;mateLast=null;
+  const base='ponchikhouse/v2/'+encodeURIComponent(st.code)+'/';try{mq=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId:'ph'+myId+Math.random().toString(36).slice(2,6),clean:true,reconnectPeriod:3000,connectTimeout:10000,keepalive:30})}catch(e){mq=null;return status()}
+  mq.base=base;mq.on('connect',()=>{mq.subscribe(base+'+');sync();status()});mq.on('close',status);mq.on('offline',status);mq.on('error',()=>{});
+  mq.on('message',(tp,buf)=>{let v;try{v=JSON.parse(String(buf))}catch(e){return}if(!v||typeof v!=='object'||v.id===myId)return;
+    if(!((v.p===1||v.p===2)&&Number.isInteger(v.x)&&Number.isInteger(v.y)&&v.y>=0&&v.y<ROWS&&v.x>=0&&v.x<COLS))return;
+    if(v.p===st.p){if(Math.abs(Date.now()-(+v.ts||0))<15000)say(`Вы оба выбрали игрока ${st.p}. Кому-то нужно нажать «Сменить игрока».`,4000);return}
+    const m={p:v.p,n:typeof v.n==='string'?v.n.slice(0,16):'',x:v.x,y:v.y,d:typeof v.d==='string'?v.d:'d',s:v.s,h:v.h,e:typeof v.e==='number'?v.e:0};
+    mateLast=m;const fresh=Math.abs(Date.now()-(+v.ts||0))<15000;
+    if(fresh){const had=!!mate;m.rx=mate?mate.rx:m.x;m.ry=mate?mate.ry:m.y;mate=m;mateTs=Date.now();if(!had)say(`${m.n||'Напарник'} в домике!`)}
+    status();hud()})}
+setInterval(()=>{if(mq&&!room){if(mate&&Date.now()-mateTs>12000){mate=null;status()}sync()}},3000);
+function status(){const el=$('#st');el.innerHTML=`<i class="${mate?'on':''}"></i><span></span>`;el.querySelector('span').textContent=mate?`${mate.n||'Напарник'} рядом`:room?'Ждём напарника':mq?(mq.connected?`Комната ${st.code}: ждём напарника`:'Подключаемся…'):'Играем голосом'}
 
 /* ---------- puzzles ---------- */
 const JARS=[{c:'#ff8fb1',s:'o',d:1,n:'Анин чай'},{c:'#ffd166',s:'q',d:2,n:'Солнце'},{c:'#8ecbff',s:'o',d:3,n:'Небо'},{c:'#ff8fb1',s:'*',d:2,n:'Искра'},{c:'#7ed6b2',s:'q',d:1,n:'Мята'},{c:'#ffd166',s:'*',d:3,n:'Звёздочка'},{c:'#8ecbff',s:'q',d:2,n:'Лёд'},{c:'#7ed6b2',s:'o',d:2,n:'Лист'}];
@@ -183,14 +234,32 @@ function openObj(l){const S=solvedAll();
    <details><summary>Подсказка</summary><p>${z.hint}</p></details>`,()=>{if(inside&&l===1){round=0;lamps()}if(inside&&l===3){pot=[];potDraw()}})}
 function lamps(){const r=ROUNDS[round];$('#rn').textContent=round+1;$('#lampbox').innerHTML=`<div class="lamps">${r.l.map(c=>`<div class="lamp" style="background:${c};box-shadow:0 0 22px ${c}"></div>`).join('')}</div><div class="hearts" aria-label="Сердечек: ${r.h}">${'♥'.repeat(r.h)}</div>`;document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('on',i<round))}
 function potDraw(){$('#pot').innerHTML=[0,1,2,3].map(i=>`<div class="slot">${pot[i]!=null?i+1:''}</div>`).join('');document.querySelectorAll('.jar').forEach(b=>b.disabled=pot.includes(+b.dataset.jar))}
-function finale(){modal(`<h2>Все комнаты открыты</h2><div class="big">ВМЕСТЕ</div><div class="note"></div>`,()=>{$('.note').textContent=NOTE})}
-function help(){modal(`<h2>Как играть</h2><p>Кот Пончик запер комнаты своего домика. Пройти можно только вдвоём.</p><p>Откройте игру каждый на своём телефоне и выберите разных игроков. Если вы оба вошли в Claude, вы видите друг друга вживую. Если нет, созвонитесь или пишите в Telegram: пароли помогут двигаться дальше.</p><p>Ходите кнопками со стрелками или клавишами. Чтобы осмотреть предмет, просто упритесь в него. В каждой загадке один видит замок, а другой подсказку. Не показывайте экраны, только словами!</p>`)}
-function pick(){modal(`<h2>Домик Пончика</h2><p>Кот Пончик запер комнаты своего домика, открыть их можно только вдвоём. Откройте игру каждый на своём телефоне и выберите разных игроков.</p><label for="nm">Твоё имя</label><input id="nm" maxlength="16" autocomplete="off" placeholder="Например, Аня"><button class="btn" data-pick="1">Я игрок 1</button><button class="btn ghost" data-pick="2">Я игрок 2</button>`,()=>{$('#nm').value=st.name||'';$('#mc [data-close]').remove()})}
+const LETTER=['<p class="hi">Анечка,</p>','<p>мы вместе прошли весь домик Пончика: шкатулку, рычаги, тёмный коридор и даже сварили зелье дружбы.</p>','<p>Я обожаю, как ты думаешь, споришь со мной и радуешься, когда всё получилось.</p>','<p>А если что-то не выходит с первого раза, это просто «вот такая вот хуйня, Анечка». Вдвоём мы справимся с чем угодно.</p>','<p>Мне с тобой хорошо в любом домике, в любой игре и в любой день.</p>','<p><span class="stamp">ВМЕСТЕ</span></p>','<p class="sig">Люблю тебя. Твой Макс ♥</p>','<p class="ps">P.S. Пончик просил передать, что вы лучшая команда на свете. Мяу.</p>'];
+const CREW=`<svg class="crew" viewBox="0 0 260 110" aria-hidden="true"><ellipse cx="130" cy="100" rx="120" ry="8" fill="#00000040"/>
+<g transform="translate(78 30)"><rect x="-20" y="34" width="40" height="40" rx="14" fill="#6aa8ff"/><circle cy="20" r="21" fill="#ffe0c7"/><path d="M-22 16a22 22 0 0 1 44 0z" fill="#4a3326"/><circle cx="-7" cy="22" r="2.4" fill="#2a1c3b"/><circle cx="7" cy="22" r="2.4" fill="#2a1c3b"/><path d="M-5 30q5 4 10 0" stroke="#2a1c3b" stroke-width="2" fill="none"/><circle cx="-12" cy="28" r="4" fill="#ff8fb177"/><circle cx="12" cy="28" r="4" fill="#ff8fb177"/></g>
+<g transform="translate(182 30)"><rect x="-20" y="34" width="40" height="40" rx="14" fill="#ff7aa2"/><circle cy="20" r="21" fill="#ffe0c7"/><path d="M-22 16a22 22 0 0 1 44 0z" fill="#6b3a2e"/><circle cy="-4" r="9" fill="#6b3a2e"/><rect x="-24" y="14" width="7" height="30" rx="3" fill="#6b3a2e"/><rect x="17" y="14" width="7" height="30" rx="3" fill="#6b3a2e"/><circle cx="-7" cy="22" r="2.4" fill="#2a1c3b"/><circle cx="7" cy="22" r="2.4" fill="#2a1c3b"/><path d="M-5 30q5 4 10 0" stroke="#2a1c3b" stroke-width="2" fill="none"/><circle cx="-12" cy="28" r="4" fill="#ff8fb177"/><circle cx="12" cy="28" r="4" fill="#ff8fb177"/></g>
+<path d="M98 80q32 14 64 0" stroke="#ffe0c7" stroke-width="7" fill="none" stroke-linecap="round"/>
+<g transform="translate(130 76)"><ellipse cy="14" rx="18" ry="12" fill="#f2a65a"/><circle r="13" fill="#f2a65a"/><path d="M-11 -6l-2 -12l9 6zM11 -6l2 -12l-9 6z" fill="#f2a65a"/><circle cx="-4" cy="0" r="1.8" fill="#2a1c3b"/><circle cx="4" cy="0" r="1.8" fill="#2a1c3b"/><path d="M-2 4l2 2l2 -2" stroke="#2a1c3b" fill="none"/></g>
+<path d="M130 22c-12 -10 -12 -22 -3 -22c1.5 0 3 1 3 3c0 -2 1.5 -3 3 -3c9 0 9 12 -3 22z" fill="#ff6b8b" transform="translate(-4 -8) scale(1.03)"/></svg>`;
+function hearts(n){const f=$('#fin');if(matchMedia('(prefers-reduced-motion: reduce)').matches)n=Math.min(n,6);for(let i=0;i<n;i++){const h=document.createElement('span');h.className='fh';h.textContent=['♥','♥','♡','✿','★'][i%5];const sz=14+Math.random()*26;h.style.cssText=`left:${Math.random()*100}%;font-size:${sz}px;animation-duration:${5+Math.random()*5}s;animation-delay:${Math.random()*2}s;--r:${(Math.random()*80-40)|0}deg;color:${['#ff6b8b','#ff9ebb','#ffc857','#ffffff'][i%4]}`;f.appendChild(h);setTimeout(()=>h.remove(),13000)}}
+function finale(){closeModal();modalOpen=true;held=null;const f=$('#fin');if(!st.t1){st.t1=Date.now();save()}const mins=st.t0?Math.max(1,Math.round((st.t1-st.t0)/60000)):0,hn=heartsAll().size;
+  f.innerHTML=`<div class="sky">${[...Array(40)].map(()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*70}%;animation-delay:-${(Math.random()*3).toFixed(1)}s"></i>`).join('')}</div>
+  <div class="finin"><div class="fintitle">Все комнаты открыты!</div>
+  <button class="env" id="env" aria-label="Открыть письмо"><svg viewBox="0 0 300 200"><rect x="6" y="40" width="288" height="154" rx="16" fill="#ffd9e2"/><path d="M6 194L150 100L294 194" fill="#ffc4d2"/><path d="M6 52L150 140L294 52" fill="#ffcdd8"/><g class="flap"><path d="M6 44Q6 40 12 40H288Q294 40 294 44L150 130z" fill="#ffb3c6"/></g><path d="M150 108c-16 -13 -16 -30 -4 -30c2 0 4 1.5 4 4c0 -2.5 2 -4 4 -4c12 0 12 17 -4 30z" fill="#e8476f"/></svg></button>
+  <div class="tap" id="tap">Тебе письмо. Нажми на конверт</div></div>`;
+  f.classList.add('on');hearts(24);
+  $('#env').onclick=()=>{const e=$('#env');if(e.classList.contains('open'))return;e.classList.add('open');$('#tap').remove();hearts(40);
+    setTimeout(()=>{e.remove();$('.fintitle').remove();const box=$('.finin');box.insertAdjacentHTML('beforeend',`${mins?`<div class="stats2">Вы прошли домик за ${mins} мин и нашли ${hn} из ${HEARTS.length} сердечек${hn===HEARTS.length?'. Все!':''}</div>`:''}<div class="letter" id="let">${LETTER.join('')}</div>${CREW}<div class="finbtns"><button class="btn" id="more">Ещё сердечек</button><button class="btn ghost" id="finx">Закрыть</button></div>`);
+      requestAnimationFrame(()=>$('#let').classList.add('on'));const ps=[...document.querySelectorAll('#let p')];ps.forEach((p,i)=>setTimeout(()=>{p.classList.add('on');if(i===5)hearts(30)},600+i*1300));setTimeout(()=>$('.crew').classList.add('on'),600+ps.length*1300);
+      $('#more').onclick=()=>hearts(40);$('#finx').onclick=()=>{f.classList.remove('on');f.innerHTML='';modalOpen=false}},750)}}
+function help(){modal(`<h2>Как играть</h2><p>Кот Пончик запер комнаты своего домика. Пройти можно только вдвоём.</p><p>Откройте игру каждый на своём телефоне и выберите разных игроков. Если вы оба вошли в Claude, вы видите друг друга вживую. Если нет, созвонитесь или пишите в Telegram: пароли помогут двигаться дальше.</p><p>Ходите кнопками со стрелками или клавишами. Чтобы осмотреть предмет, просто упритесь в него. По домику спрятаны 12 сердечек, а в гостиной катается пылесос Жужа: не попадайтесь ему! В каждой загадке один видит замок, а другой подсказку. Не показывайте экраны, только словами!</p>`)}
+function pick(){modal(`<h2>Домик Пончика</h2><p>Кот Пончик запер комнаты своего домика, открыть их можно только вдвоём. Откройте игру каждый на своём телефоне и выберите разных игроков.</p><label for="nm">Твоё имя</label><input id="nm" maxlength="16" autocomplete="off" placeholder="Например, Аня">${window.claude?'':`<label for="rc">Код вашей комнаты</label><div class="row"><input id="rc" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="например, anya-1234"><button class="btn ghost" data-a="gen">Придумать</button></div><p class="muted">Введите одинаковый код на обоих телефонах, и вы окажетесь в одном домике и увидите друг друга. Без кода тоже можно, тогда играете голосом.</p><button class="btn ghost" data-a="share" style="min-height:44px;font-size:15px">Отправить код Ане в Telegram</button>`}<button class="btn" data-pick="1">Я игрок 1</button><button class="btn ghost" data-pick="2">Я игрок 2</button>`,()=>{$('#nm').value=st.name||'';if($('#rc'))$('#rc').value=st.code||'';$('#mc [data-close]').remove()})}
 
 /* ---------- input ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.close!==undefined){closeModal();return}
-  if(b.dataset.pick){st.p=+b.dataset.pick;st.name=$('#nm').value.trim().slice(0,16);const sp=st.p===1?[28,5]:[28,7];if(!st.pos)st.pos=sp;place();save();closeModal();sync();hud();status();say('Подойди к коту Пончику и упрись в него, он подскажет.');return}
+  if(b.dataset.pick){st.p=+b.dataset.pick;if(!st.t0)st.t0=Date.now();st.name=$('#nm').value.trim().slice(0,16);if($('#rc')){const nc=$('#rc').value.trim().toLowerCase().replace(/[^a-zа-яё0-9-]/g,'').slice(0,20);if(nc!==st.code){st.code=nc;save();setTimeout(mqConnect,0)}}const sp=st.p===1?[28,5]:[28,7];if(!st.pos)st.pos=sp;place();save();closeModal();sync();hud();status();say('Подойди к коту Пончику и упрись в него, он подскажет.');return}
+  if(b.id==='love'){me.e=Date.now();sync();if(!live())say('Сердечко отправлено в воздух. Когда напарник рядом, он его увидит.');return}
   if(b.id==='help')return help();
   if(b.id==='swap')return pick();
   const a=b.dataset.a;
@@ -198,6 +267,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.lv){if(b.dataset.lv===ROUNDS[round].a){round++;if(round===3){round=0;solve(1)}else lamps()}else{round=0;shake(b);lamps()}}
   if(b.dataset.jar){pot.push(+b.dataset.jar);potDraw();if(pot.length===4){if(pot.every((x,i)=>x===RECIPE[i]))solve(3);else{shake($('#pot'));setTimeout(()=>{pot=[];potDraw()},500)}}}
   if(a==='potreset'){pot=[];potDraw()}
+  if(a==='gen'){$('#rc').value='anya-'+(1000+Math.random()*9000|0)}
+  if(a==='share'){const c=$('#rc').value.trim();if(!c)return say('Сначала придумай код');const txt=`Пошли в Домик Пончика 💌 Жми «Играть», выбери «Игрок 2» и введи код комнаты: ${c}`;const url='https://t.me/share/url?url='+encodeURIComponent('https://maxislsh.github.io/ponchik-house/')+'&text='+encodeURIComponent(txt);
+    try{const tg=window.Telegram&&Telegram.WebApp;if(tg&&tg.openTelegramLink&&tg.initData){tg.openTelegramLink(url);return}}catch(e){}
+    navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>say('Приглашение скопировано, отправь его Ане'),()=>say(txt,6000))}
   if(a==='pw'){const l=+b.dataset.l;if(norm($('#pw').value)===PASS[l]){closeModal();solve(l)}else shake($('#pw'))}
   if(a==='final'){norm($('#fw').value)==='вместе'?(closeModal(),solve(4)):shake($('#fw'))}
 });
@@ -237,12 +310,15 @@ function tile(y,x,t){const c=at(y,x),px=x*S,py=y*S,z=zone(y),Sd=solvedAll();
     for(let i=0;i<3;i++){cx.fillStyle='#ffffff88';cx.beginPath();cx.arc(px+S*(.35+i*.15),py+S*(.3-((t/700+i*.3)%1)*.25),S*.04,0,7);cx.fill()}}
   if(c==='z'){cx.fillStyle='#3a2b4f';rr(px+S*.18,py+S*.2,S*.64,S*.66,6);cx.fill();cx.fillStyle='#ffc857';cx.font=`700 ${S*.32}px Comfortaa,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('АБ',px+S/2,py+S*.54)}
   if(c==='H')heart(px+S/2,py+S*.55,S*.42+Math.sin(t/300)*S*.03);
-  if(c==='c')cat(px+S/2,py+S*.6,t)}
+  if(c==='c'&&!st.cat)cat(px+S/2,py+S*.6,t);
+  if(c==='v'){const on=vacPaused();cx.fillStyle=on?'#ff6b8b':'#a0526a';cx.beginPath();cx.ellipse(px+S/2,py+S/2,S*.34,S*.26,0,0,7);cx.fill();cx.fillStyle='#fff';cx.font=`800 ${S*.28}px Nunito,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('Z',px+S/2,py+S*.48)}
+  const hi=heartAt(y,x);if(hi>=0&&!heartsAll().has(hi)){heart(px+S/2,py+S*(.55+Math.sin(t/350+hi)*.05),S*.22);cx.fillStyle='#ffffff99';cx.beginPath();cx.arc(px+S*.42,py+S*.42,S*.04,0,7);cx.fill()}}
 function heart(x,y,r){if(r<=0)return;cx.fillStyle='#ff6b8b';cx.beginPath();cx.moveTo(x,y+r*.7);cx.bezierCurveTo(x-r*1.2,y-r*.1,x-r*.6,y-r*1,x,y-r*.4);cx.bezierCurveTo(x+r*.6,y-r*1,x+r*1.2,y-r*.1,x,y+r*.7);cx.fill()}
 function cat(x,y,t){const s=S;cx.fillStyle='#f2a65a';cx.beginPath();cx.ellipse(x,y+s*.08,s*.26,s*.2,0,0,7);cx.fill();cx.beginPath();cx.arc(x,y-s*.16,s*.18,0,7);cx.fill();
   cx.beginPath();cx.moveTo(x-s*.16,y-s*.24);cx.lineTo(x-s*.14,y-s*.42);cx.lineTo(x-s*.02,y-s*.3);cx.moveTo(x+s*.16,y-s*.24);cx.lineTo(x+s*.14,y-s*.42);cx.lineTo(x+s*.02,y-s*.3);cx.fill();
   cx.strokeStyle='#f2a65a';cx.lineWidth=s*.08;cx.lineCap='round';cx.beginPath();cx.moveTo(x+s*.22,y+s*.14);cx.quadraticCurveTo(x+s*.45,y+s*.1+Math.sin(t/400)*s*.08,x+s*.38,y-s*.12);cx.stroke();
   cx.fillStyle='#2a1c3b';cx.fillRect(x-s*.08,y-s*.18,2.5,2.5);cx.fillRect(x+s*.06,y-s*.18,2.5,2.5)}
+function bubble(o,t){const x=(o.rx+.5)*S,y=(o.ry+.5)*S-S*1.05-Math.sin(t/200)*S*.05;cx.fillStyle='#fff';cx.beginPath();cx.arc(x,y,S*.32,0,7);cx.fill();cx.beginPath();cx.moveTo(x-S*.08,y+S*.28);cx.lineTo(x,y+S*.45);cx.lineTo(x+S*.08,y+S*.28);cx.fill();heart(x,y+S*.04,S*.2)}
 function person(o,p,t,label){const x=(o.rx+.5)*S,y=(o.ry+.5)*S,s=S,bob=o.moving||o.mv?Math.sin(t/70)*s*.04:0;
   cx.fillStyle='#00000040';cx.beginPath();cx.ellipse(x,y+s*.36,s*.26,s*.09,0,0,7);cx.fill();
   cx.fillStyle=p===1?'#6aa8ff':'#ff7aa2';rr(x-s*.22,y-s*.02+bob,s*.44,s*.36,s*.14);cx.fill();
@@ -261,21 +337,26 @@ function frame(t){const dt=Math.min(50,t-lastT);lastT=t;
     cx.save();cx.translate(0,-Math.round(camY));const y0=Math.max(0,Math.floor(camY/S)),y1=Math.min(ROWS-1,Math.ceil((camY+H)/S));
     for(let y=y0;y<=y1;y++)for(let x=0;x<COLS;x++)tile(y,x,t);
     if(zone(me.y)==='maze'&&st.p===roomOf(2)&&!solvedAll().has(2)){const g=cx.createRadialGradient((me.rx+.5)*S,(me.ry+.5)*S,S*.8,(me.rx+.5)*S,(me.ry+.5)*S,S*3.2);g.addColorStop(0,'#0000');g.addColorStop(1,'#000c');cx.fillStyle=g;cx.fillRect(0,10*S,W,7*S)}
+    {const vc=vacCol(),vx=(vc+.5)*S,vy=20.5*S,zz=vacPaused();cx.fillStyle='#00000040';cx.beginPath();cx.ellipse(vx,vy+S*.3,S*.36,S*.1,0,0,7);cx.fill();cx.fillStyle='#d9dde8';cx.beginPath();cx.arc(vx,vy,S*.36,0,7);cx.fill();cx.fillStyle='#9aa3b8';cx.beginPath();cx.arc(vx,vy,S*.22,0,7);cx.fill();cx.fillStyle=zz?'#7ed6b2':'#ff6b8b';cx.beginPath();cx.arc(vx,vy-S*.24,S*.06,0,7);cx.fill();
+     cx.fillStyle='#2a1c3b';if(zz){cx.fillRect(vx-S*.12,vy-S*.02,S*.08,2);cx.fillRect(vx+S*.04,vy-S*.02,S*.08,2);cx.fillStyle='#fff';cx.font=`800 ${S*.3}px Nunito,sans-serif`;cx.textAlign='center';cx.fillText('z z',vx+S*.3,vy-S*.45)}else{cx.fillRect(vx-S*.1,vy-S*.06,3,4);cx.fillRect(vx+S*.07,vy-S*.06,3,4)}
+     if(!zz&&!modalOpen&&st.p&&me.y===20&&Math.abs(vc-me.x)<.6){me.y=22;me.x=6;me.rx=6;me.ry=22;me.moving=0;kit.x=6;kit.y=22;kit.rx=6;kit.ry=22;say(['Ой! Пылесос Жужа тебя унёс. Вот такая вот хуйня, Анечка.','Вжжж! Жужа вынесла тебя из комнаты.','Пылесос победил. Попробуй проскочить, или пусть напарник встанет на красную кнопку.'][Math.random()*3|0]);sync()}}
+    if(st.cat&&st.p){const dx=kit.x-kit.rx,dy=kit.y-kit.ry,dd=Math.hypot(dx,dy),k=dt/170;if(dd>3||dd<=k){kit.rx=kit.x;kit.ry=kit.y}else{kit.rx+=dx/dd*k;kit.ry+=dy/dd*k}if(!(kit.x===me.x&&kit.y===me.y&&!me.moving))cat((kit.rx+.5)*S,(kit.ry+.5)*S+S*.1,t)}
     if(mate)person(mate,mate.p,t,mate.n||'напарник');
     if(st.p)person(me,st.p,t,'ты');
+    const now=Date.now();if(now-me.e<2200)bubble(me,t);if(mate&&now-mate.e<2200&&now-mate.e>=0)bubble(mate,t);
     cx.restore()}
   requestAnimationFrame(frame)}
 
 function place(){const p=st.pos||[28,st.p===2?7:5];me.y=p[0];me.x=p[1];if(blocked(me.y,me.x)&&at(me.y,me.x)!=='A'){me.y=28;me.x=st.p===2?7:5}me.rx=me.x;me.ry=me.y}
 function hud(){const S2=solvedAll(),mine=[0,1,2].filter(l=>S2.has(l)&&roomOf(l)!==st.p).map(l=>PIECES[l]);
-  $('#bar').innerHTML=`<span class="lbl">Кусочки слова у тебя:</span>${mine.length?mine.map(x=>`<span class="piece">${x.t}<small>№${x.n}</small></span>`).join(''):'<span class="lbl">пока нет</span>'}`;
+  $('#bar').innerHTML=`<span class="lbl" style="color:var(--rose);font-weight:800">♥ ${heartsAll().size}/${HEARTS.length}</span><span class="lbl">Кусочки слова:</span>${mine.length?mine.map(x=>`<span class="piece">${x.t}<small>№${x.n}</small></span>`).join(''):'<span class="lbl">пока нет</span>'}`;
   const w=$('#who');w.textContent=st.p?`${st.name||'Игрок '+st.p} · игрок ${st.p}`:''}
 
 try{const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#2a1c3b');tg.setBackgroundColor&&tg.setBackgroundColor('#2a1c3b');tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}}catch(e){}
 resize();place();hud();status();requestAnimationFrame(frame);
 if(!st.p)pick();
 (async()=>{try{room=window.claude?await window.claude.use('room'):null}catch(e){room=null}
-  if(!room){status();return}
+  if(!room){mqConnect();return}
   room.onPeers(ch=>readPeers(ch.peers),()=>{room=null;mate=null;status();hud()});
   room.onConnection(()=>status());sync();status()})();
 setInterval(()=>{if(mate)hud()},1500);
