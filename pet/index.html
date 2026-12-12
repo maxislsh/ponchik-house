@@ -79,17 +79,17 @@ h2{font-size:21px;margin-bottom:10px}
 .game span{font-size:34px}.game small{display:block;color:var(--soft);font-weight:600;font-size:13px}
 .task{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid #ffffff12;font-weight:700}
 .task.done{color:var(--mint)}
-#gc{display:block;width:100%;height:min(60vh,430px);border-radius:18px;background:linear-gradient(#6cc4ff,#c9ecff);touch-action:none}
+#gc{display:block;width:100%;height:max(220px,min(430px,calc(var(--app-h,100vh) - 190px)));border-radius:18px;background:linear-gradient(#6cc4ff,#c9ecff);touch-action:none}
 .ghud{display:flex;justify-content:space-between;font-weight:800;margin:0 2px 8px}
-.mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:max(240px,calc(var(--app-h,100vh) - 190px));margin:0 auto}
 .mc{aspect-ratio:3/4;border-radius:14px;border:0;font-size:30px;background:var(--gold);color:transparent;cursor:pointer;transition:transform .25s,background .25s}
 .mc.open,.mc.ok{background:#fff7e8;color:inherit;transform:rotateY(180deg)}.mc.ok{background:#d9f5e8}
-.cups{position:relative;height:150px;margin:16px 0}
+.cups{position:relative;height:200px;margin:10px 4px}
 .cup{position:absolute;bottom:0;width:30%;height:120px;border:0;background:none;cursor:pointer;transition:left .32s ease;padding:0}
 .cup .bx{position:absolute;inset:auto 0 0 0;height:96px;border-radius:14px 14px 10px 10px;background:linear-gradient(#e0a86a,#b97a3c);box-shadow:inset 0 -10px 0 #9a6230;transition:transform .35s;z-index:2}
 .cup .bx:before{content:"";position:absolute;left:-4px;right:-4px;top:0;height:18px;border-radius:8px;background:#f0be82}
 .cup .ct{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:52px;z-index:1}
-.cup.up .bx{transform:translateY(-70px)}
+.cup.up .bx{transform:translateY(-84px)}
 
 .act{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--card);border:2px solid var(--line);border-radius:18px;color:var(--ink);font:800 13px Nunito,sans-serif;padding:10px 2px 8px;cursor:pointer;min-height:76px}
 .act span{font-size:28px;line-height:1.1}
@@ -107,9 +107,9 @@ h2{font-size:21px;margin-bottom:10px}
 .lnk{background:none;border:0;color:var(--soft);font:700 14px Nunito,sans-serif;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px}
 #msg{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);max-width:min(92vw,460px);background:#fff7e8;color:#3a2430;padding:10px 14px;border-radius:14px;font-weight:800;box-shadow:0 10px 30px -10px #000;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;text-align:center}
 #msg.on{opacity:1}
-#modal{position:fixed;inset:0;background:#120b1bcc;display:none;align-items:flex-end;justify-content:center;z-index:20;padding:10px}
+#modal{position:fixed;left:0;right:0;top:0;height:var(--app-h,100vh);background:#120b1bcc;display:none;align-items:flex-end;justify-content:center;z-index:20;padding:10px}
 #modal.on{display:flex}
-.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:480px;max-height:90vh;overflow:auto;position:relative}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:480px;max-height:calc(var(--app-h,100vh) - 20px);overflow:auto;position:relative;overscroll-behavior:contain}
 .x{position:absolute;right:10px;top:8px;background:none;border:0;color:var(--soft);font-size:26px;cursor:pointer;width:44px;height:44px}
 p{margin:0 0 10px}.muted{color:var(--soft);font-size:14px}
 .btn{display:block;width:100%;font:800 17px Nunito,sans-serif;color:#2a1c3b;background:var(--gold);border:0;border-radius:16px;min-height:52px;margin-top:10px;cursor:pointer}
@@ -138,7 +138,7 @@ label{display:block;font-weight:800;margin:12px 0 6px;font-size:15px}
 .night{position:absolute;inset:0;background:#0a0620;opacity:.45;pointer-events:none;transition:opacity .8s}
 .send{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 .send button{font:800 14px Nunito,sans-serif;background:var(--bg2);color:var(--ink);border:2px solid var(--line);border-radius:14px;min-height:48px;cursor:pointer}
-#gift{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;flex-direction:column;background:#120b1bdd;text-align:center;padding:20px}
+#gift{position:fixed;left:0;right:0;top:0;height:var(--app-h,100vh);z-index:40;display:none;align-items:center;justify-content:center;flex-direction:column;background:#120b1bdd;text-align:center;padding:20px}
 #gift.on{display:flex}
 #gift .big{font-size:110px;animation:gin 1s cubic-bezier(.2,1.6,.4,1)}
 @keyframes gin{0%{transform:scale(0) rotate(-30deg)}100%{transform:scale(1)}}
@@ -845,6 +845,10 @@ function openNYGift(){const y=nyYear();if(me.nyg.includes(y))return;me.nyg.push(
   for(let i=0;i<14;i++)setTimeout(()=>{const e=document.createElement('div');e.className='fw';e.textContent=['🎆','🎇','✨','❄️'][i%4];e.style.cssText=`position:fixed;left:${8+Math.random()*84}%;top:${8+Math.random()*60}%;z-index:41`;document.body.appendChild(e);setTimeout(()=>e.remove(),1700)},i*150);
   modal(`<h2>С Новым ${y} годом! 🎄</h2><p style="font-size:54px;text-align:center;margin:6px 0">🎁🍣⭐</p><p style="text-align:center;font-weight:800">Подарок от Пончика: 50 ⭐ и 2 икры</p>${l?`<div class="note"><small>Письмо от ${esc(gen(mate.p))} из-под ёлки</small><p>${esc(l.t)}</p></div>`:`<p class="muted">${esc(nameOf(3-me.p))} не успел${me.p===1?'а':''} спрятать письмо, но очень тебя любит 💞</p>`}<button class="btn" data-close>Ура!</button>`);
   moment('ny'+y,`Новый ${y} год вместе`,'🎄')}
+
+/* ---------- real visible height (Telegram's 100vh is taller than the screen) ---------- */
+function fitH(){let h=window.innerHeight;try{if(tg&&tg.viewportStableHeight)h=Math.min(h,tg.viewportStableHeight)}catch(e){}document.documentElement.style.setProperty('--app-h',h+'px')}
+fitH();addEventListener('resize',fitH);try{tg&&tg.onEvent&&tg.onEvent('viewportChanged',fitH)}catch(e){}
 
 /* ---------- start ---------- */
 try{if(tg){tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#2a1c3b');tg.setBackgroundColor&&tg.setBackgroundColor('#2a1c3b');tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}}catch(e){}
