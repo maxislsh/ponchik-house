@@ -82,8 +82,8 @@ h2{font-size:21px;margin-bottom:10px}
 #gc{display:block;width:100%;height:max(220px,min(430px,calc(var(--app-h,100vh) - 190px)));border-radius:18px;background:linear-gradient(#6cc4ff,#c9ecff);touch-action:none}
 .ghud{display:flex;justify-content:space-between;font-weight:800;margin:0 2px 8px}
 .mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:max(240px,calc(var(--app-h,100vh) - 190px));margin:0 auto}
-.mc{aspect-ratio:3/4;border-radius:14px;border:0;font-size:30px;background:var(--gold);color:transparent;cursor:pointer;transition:transform .25s,background .25s}
-.mc.open,.mc.ok{background:#fff7e8;color:inherit;transform:rotateY(180deg)}.mc.ok{background:#d9f5e8}
+.mc{aspect-ratio:3/4;border-radius:14px;border:0;font-size:30px;background:var(--gold);color:transparent;cursor:pointer;padding:0;transition:background .25s}
+.mc.open,.mc.ok{background:#fff7e8;color:inherit;animation:flp .25s}@keyframes flp{0%{transform:scaleX(.1)}100%{transform:scaleX(1)}}.mc.ok{background:#d9f5e8}
 .cups{position:relative;height:200px;margin:10px 4px}
 .cup{position:absolute;bottom:0;width:30%;height:120px;border:0;background:none;cursor:pointer;transition:left .32s ease;padding:0}
 .cup .bx{position:absolute;inset:auto 0 0 0;height:96px;border-radius:14px 14px 10px 10px;background:linear-gradient(#e0a86a,#b97a3c);box-shadow:inset 0 -10px 0 #9a6230;transition:transform .35s;z-index:2}
@@ -107,7 +107,7 @@ h2{font-size:21px;margin-bottom:10px}
 .lnk{background:none;border:0;color:var(--soft);font:700 14px Nunito,sans-serif;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px}
 #msg{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);max-width:min(92vw,460px);background:#fff7e8;color:#3a2430;padding:10px 14px;border-radius:14px;font-weight:800;box-shadow:0 10px 30px -10px #000;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;text-align:center}
 #msg.on{opacity:1}
-#modal{position:fixed;left:0;right:0;top:0;height:var(--app-h,100vh);background:#120b1bcc;display:none;align-items:flex-end;justify-content:center;z-index:20;padding:10px}
+#modal{position:fixed;left:0;right:0;top:0;height:var(--app-h,100vh);background:#120b1bcc;display:none;align-items:center;justify-content:center;z-index:20;padding:10px}
 #modal.on{display:flex}
 .card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:480px;max-height:calc(var(--app-h,100vh) - 20px);overflow:auto;position:relative;overscroll-behavior:contain}
 .x{position:absolute;right:10px;top:8px;background:none;border:0;color:var(--soft);font-size:26px;cursor:pointer;width:44px;height:44px}
@@ -635,7 +635,7 @@ function putOn(g,id,lv){
 function openNote(){modal(`<h2>Записка</h2><p class="muted">${esc(W.pname)} отнесёт её ${esc(3-me.p===2?'Ане':'Максу')}. Видно сразу, как откроет.</p><textarea id="nt" maxlength="240" placeholder="Например: не забудь погладить кота перед сном 💚"></textarea><button class="btn" data-a="sendnote">Отдать котику</button>${me.note.t?'<button class="btn ghost" data-a="delnote">Забрать записку</button>':''}`,()=>{$('#nt').value=me.note.t||''})}
 
 /* ---------- menu & setup ---------- */
-function modal(html,after){$('#mc').innerHTML=`<button class="x" data-close aria-label="Закрыть">×</button>`+html;$('#modal').classList.add('on');after&&after()}
+function modal(html,after){try{tg&&tg.expand&&tg.expand()}catch(e){}fitH();$('#mc').innerHTML=`<button class="x" data-close aria-label="Закрыть">×</button>`+html;$('#modal').classList.add('on');after&&after()}
 function closeModal(){$('#modal').classList.remove('on');if(cg)cg.run=false}
 function setup(first){
   modal(`<h2>${first?'У вас котик! 🐱':'Игрок и комната'}</h2>${first?`<p>Пончик переехал из своего домика жить к вам. Он один на двоих: кормите, играйте, мойте и наряжайте его каждый со своего телефона. Если оба про него забудут, он будет скучать.</p>`:''}
@@ -662,7 +662,7 @@ document.addEventListener('click',e=>{
     <button class="btn ghost" data-a="setup">Игрок, имя и код комнаты</button>
     <button class="btn ghost" data-a="rename">Переименовать котика</button>
     <button class="btn ghost" data-a="invite">Позвать ${me.p===2?'Макса':'Аню'}</button>
-    <button class="btn ghost" data-a="house">🏠 В Домик Пончика</button>`);
+    <button class="btn ghost" data-a="house">🏠 В Домик Пончика</button><p class="muted" style="text-align:center;margin:12px 0 0">версия 5</p>`);
   const a=b.dataset.a;
   if(b.dataset.food)return feed(b.dataset.food);
   if(b.dataset.wg)return putOn(b.dataset.wg,b.dataset.wi,b.dataset.lv);
@@ -847,7 +847,7 @@ function openNYGift(){const y=nyYear();if(me.nyg.includes(y))return;me.nyg.push(
   moment('ny'+y,`Новый ${y} год вместе`,'🎄')}
 
 /* ---------- real visible height (Telegram's 100vh is taller than the screen) ---------- */
-function fitH(){let h=window.innerHeight;try{if(tg&&tg.viewportStableHeight)h=Math.min(h,tg.viewportStableHeight)}catch(e){}document.documentElement.style.setProperty('--app-h',h+'px')}
+function fitH(){let h=window.innerHeight;try{if(tg){const v=tg.viewportHeight||tg.viewportStableHeight;if(v>100)h=Math.min(h,v)}}catch(e){}document.documentElement.style.setProperty('--app-h',h+'px')}
 fitH();addEventListener('resize',fitH);try{tg&&tg.onEvent&&tg.onEvent('viewportChanged',fitH)}catch(e){}
 
 /* ---------- start ---------- */
