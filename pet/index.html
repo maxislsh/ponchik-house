@@ -80,7 +80,7 @@ h2{font-size:21px;margin-bottom:10px}
 .task{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid #ffffff12;font-weight:700}
 .task.done{color:var(--mint)}
 #gc{display:block;width:100%;height:max(220px,min(430px,calc(var(--app-h,100vh) - 190px)));border-radius:18px;background:linear-gradient(#6cc4ff,#c9ecff);touch-action:none}
-.ghud{display:flex;justify-content:space-between;font-weight:800;margin:0 2px 8px}
+.ghud{display:flex;justify-content:space-between;font-weight:800;margin:4px 48px 8px 2px;min-height:30px;align-items:center}
 .mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:max(240px,calc(var(--app-h,100vh) - 190px));margin:0 auto}
 .mc{aspect-ratio:3/4;border-radius:14px;border:0;font-size:30px;background:var(--gold);color:transparent;cursor:pointer;padding:0;transition:background .25s}
 .mc.open,.mc.ok{background:#fff7e8;color:inherit;animation:flp .25s}@keyframes flp{0%{transform:scaleX(.1)}100%{transform:scaleX(1)}}.mc.ok{background:#d9f5e8}
@@ -517,10 +517,10 @@ function result(id,stars,txt){modal(`<h2>${stars>0?'Ура!':'Почти!'}</h2>
 /* catch the fish */
 let cg=null;
 function startCatch(){
-  modal(`<div class="ghud"><span id="gs">🐟 0</span><span id="gl">❤️❤️❤️</span><span id="gt">30</span></div><canvas id="gc"></canvas><p class="muted" style="margin-top:8px">Води котика пальцем. 🐟 🍤 🍗 вкусно, 🥾 нельзя!</p>`);
+  modal(`<div class="ghud"><span id="gs">🐟 0</span><span id="gl">❤️❤️❤️</span><span id="gt">⏱ 30</span></div><canvas id="gc"></canvas><p class="muted" style="margin-top:8px">Води котика пальцем. 🐟 🍤 🍗 вкусно, 🥾 нельзя!</p>`);
   const c=$('#gc'),dpr=Math.min(2,devicePixelRatio||1),R=c.getBoundingClientRect();c.width=R.width*dpr;c.height=R.height*dpr;
   const x=c.getContext('2d'),Wd=c.width,Hd=c.height;x.textAlign='center';x.textBaseline='middle';
-  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(catSVG().replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));
+  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(catSVG(null,'happy').replace(/ class="[^"]*"/g,''));
   cg={px:Wd/2,items:[],score:0,lives:3,t0:Date.now(),last:0,run:true};const g=cg,cs=Wd*.26;
   const mv=e=>{const b=c.getBoundingClientRect();g.px=Math.max(cs/2,Math.min(Wd-cs/2,(e.clientX-b.left)*dpr))};
   c.addEventListener('pointerdown',mv);c.addEventListener('pointermove',mv);
@@ -536,8 +536,8 @@ function startCatch(){
         if(it.pts<0){g.lives--;buzz('heavy');$('#gl').textContent='❤️'.repeat(Math.max(0,g.lives))+'🤍'.repeat(3-Math.max(0,g.lives))}else{g.score+=it.pts;buzz('light')}
         $('#gs').textContent='🐟 '+g.score}}
     g.items=g.items.filter(i=>!i.gone&&i.y<Hd+40);
-    if(img.complete)x.drawImage(img,g.px-cs/2,cy-cs/2,cs,cs);
-    $('#gt').textContent=Math.ceil(left);
+    if(img.complete&&img.naturalWidth){try{x.drawImage(img,g.px-cs/2,cy-cs/2,cs,cs)}catch(e){}}else{x.font=`${cs*.8}px sans-serif`;x.fillText('🐱',g.px,cy);x.font=`${30*dpr}px sans-serif`}
+    $('#gt').textContent='⏱ '+Math.ceil(left);
     if(left<=0||g.lives<=0){g.run=false;const st=Math.min(15,Math.ceil(g.score/2));return result('catch',st,g.lives<=0?`Ой, ботинок! Но ты поймал${me.p===2?'а':''} ${g.score} вкусняшек.`:(g.score?`Поймано ${g.score} вкусняшек. Котик доволен!`:'Вкусняшки пролетели мимо. Попробуй ещё!'))}
     requestAnimationFrame(tick)};
   requestAnimationFrame(tick);
@@ -662,7 +662,7 @@ document.addEventListener('click',e=>{
     <button class="btn ghost" data-a="setup">Игрок, имя и код комнаты</button>
     <button class="btn ghost" data-a="rename">Переименовать котика</button>
     <button class="btn ghost" data-a="invite">Позвать ${me.p===2?'Макса':'Аню'}</button>
-    <button class="btn ghost" data-a="house">🏠 В Домик Пончика</button><p class="muted" style="text-align:center;margin:12px 0 0">версия 5</p>`);
+    <button class="btn ghost" data-a="house">🏠 В Домик Пончика</button><p class="muted" style="text-align:center;margin:12px 0 0">версия 6</p>`);
   const a=b.dataset.a;
   if(b.dataset.food)return feed(b.dataset.food);
   if(b.dataset.wg)return putOn(b.dataset.wg,b.dataset.wi,b.dataset.lv);
