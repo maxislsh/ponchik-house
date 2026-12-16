@@ -81,9 +81,10 @@ h2{font-size:21px;margin-bottom:10px}
 .task.done{color:var(--mint)}
 #gc{display:block;width:100%;height:max(220px,min(430px,calc(var(--app-h,100vh) - 190px)));border-radius:18px;background:linear-gradient(#6cc4ff,#c9ecff);touch-action:none}
 .ghud{display:flex;justify-content:space-between;font-weight:800;margin:4px 48px 8px 2px;min-height:30px;align-items:center}
-.mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:max(240px,calc(var(--app-h,100vh) - 190px));margin:0 auto}
-.mc{aspect-ratio:3/4;border-radius:14px;border:0;font-size:30px;background:var(--gold);color:transparent;cursor:pointer;padding:0;transition:background .25s}
-.mc.open,.mc.ok{background:#fff7e8;color:inherit;animation:flp .25s}@keyframes flp{0%{transform:scaleX(.1)}100%{transform:scaleX(1)}}.mc.ok{background:#d9f5e8}
+.mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;max-width:400px;margin:0 auto}
+.mc{display:flex;align-items:center;justify-content:center;width:100%;height:84px;-webkit-appearance:none;appearance:none;border-radius:14px;border:0;font-size:30px;line-height:1;background:var(--gold);color:#2a1c3b;cursor:pointer;padding:0;transition:background .25s}
+.mc .fr{display:none}.mc .bk{font-size:24px;opacity:.55}.mc.open .fr,.mc.ok .fr{display:block}.mc.open .bk,.mc.ok .bk{display:none}
+.mc.open,.mc.ok{background:#fff7e8;animation:flp .25s}@keyframes flp{0%{transform:scaleX(.1)}100%{transform:scaleX(1)}}.mc.ok{background:#d9f5e8}
 .cups{position:relative;height:200px;margin:10px 4px}
 .cup{position:absolute;bottom:0;width:30%;height:120px;border:0;background:none;cursor:pointer;transition:left .32s ease;padding:0}
 .cup .bx{position:absolute;inset:auto 0 0 0;height:96px;border-radius:14px 14px 10px 10px;background:linear-gradient(#e0a86a,#b97a3c);box-shadow:inset 0 -10px 0 #9a6230;transition:transform .35s;z-index:2}
@@ -548,8 +549,10 @@ let mg=null;
 function startMemory(){
   const set=['🐱','💚','🖤','🏢','💋','🎄'],cards=[...set,...set].sort(()=>Math.random()-.5);
   mg={cards,open:[],ok:new Set(),moves:0,lock:false};
-  modal(`<h2>Мемори</h2><p class="muted">Найди все пары. Чем меньше ходов, тем больше ⭐. Ходов: <b id="mm">0</b></p><div class="mem">${cards.map((e,i)=>`<button class="mc" data-mc="${i}" aria-label="Карточка">${e}</button>`).join('')}</div>`);
+  modal(`<h2>Мемори</h2><p class="muted">Найди все пары. Чем меньше ходов, тем больше ⭐. Ходов: <b id="mm">0</b></p><div class="mem">${cards.map((e,i)=>`<button class="mc" data-mc="${i}" aria-label="Карточка"><span class="bk">🐾</span><span class="fr">${e}</span></button>`).join('')}</div>`,sizeMem);
 }
+function sizeMem(){const c=document.querySelectorAll('.mc');if(!c.length)return;const w=c[0].getBoundingClientRect().width||70;const mx=(innerHeight>0?parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-h'))||innerHeight:600);const h=Math.max(56,Math.min(w*4/3,(mx-200)/3-8));c.forEach(b=>b.style.height=h+'px')}
+addEventListener('resize',sizeMem);
 function flip(i){const g=mg;if(!g||g.lock||g.ok.has(i)||g.open.includes(i))return;
   const b=document.querySelector(`[data-mc="${i}"]`);b.classList.add('open');g.open.push(i);buzz('light');
   if(g.open.length===2){g.moves++;$('#mm').textContent=g.moves;const[a,c]=g.open;
@@ -662,7 +665,7 @@ document.addEventListener('click',e=>{
     <button class="btn ghost" data-a="setup">Игрок, имя и код комнаты</button>
     <button class="btn ghost" data-a="rename">Переименовать котика</button>
     <button class="btn ghost" data-a="invite">Позвать ${me.p===2?'Макса':'Аню'}</button>
-    <button class="btn ghost" data-a="house">🏠 В Домик Пончика</button><p class="muted" style="text-align:center;margin:12px 0 0">версия 6</p>`);
+    <button class="btn ghost" data-a="house">🏠 В Домик Пончика</button><p class="muted" style="text-align:center;margin:12px 0 0">версия 7</p>`);
   const a=b.dataset.a;
   if(b.dataset.food)return feed(b.dataset.food);
   if(b.dataset.wg)return putOn(b.dataset.wg,b.dataset.wi,b.dataset.lv);
