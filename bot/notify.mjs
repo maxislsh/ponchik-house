@@ -10,7 +10,7 @@ const URL = 'https://maxislsh.github.io/ponchik-house/pet/';
 const H = 36e5, WIN = 50 * H, now = Date.now();
 const DECAY = { f: 100 / 14, m: 100 / 18, c: 100 / 40 };
 const FOODS = { milk: [20, 5, '🥛'], fish: [40, 0, '🐟'], shrimp: [30, 12, '🍤'], chicken: [60, 5, '🍗'], cake: [25, 35, '🍰'], caviar: [70, 25, '🍣'] };
-const EFFECT = { sleep: () => ({ m: 10 }), guest: () => ({ m: 20 }), feed: k => ({ f: (FOODS[k] || [30])[0], m: (FOODS[k] || [0, 0])[1] }), play: () => ({ m: 30, f: -5, c: -6 }), wash: () => ({ c: 75, m: -4 }), pet: () => ({ m: 8 }) };
+const EFFECT = { walk: () => ({ m: 25, f: -10 }), sleep: () => ({ m: 10 }), guest: () => ({ m: 20 }), feed: k => ({ f: (FOODS[k] || [30])[0], m: (FOODS[k] || [0, 0])[1] }), play: () => ({ m: 30, f: -5, c: -6 }), wash: () => ({ c: 75, m: -4 }), pet: () => ({ m: 8 }) };
 
 const tg = async (method, body) => {
   if (DRY) { console.log('[dry]', method, JSON.stringify(body).slice(0, 300)); return { ok: true, result: [] }; }
@@ -54,7 +54,7 @@ const pub = (t, o) => new Promise(r => client.publish(t, JSON.stringify(o), { qo
 const dkey = (t, tz) => { const d = new Date(t + tz * 6e4); return d.toISOString().slice(0, 10); };
 const hourOf = (t, tz) => new Date(t + tz * 6e4).getUTCHours();
 const isM = p => p !== 2;
-const VERB = { feed: p => isM(p) ? 'покормил' : 'покормила', play: p => isM(p) ? 'поиграл с' : 'поиграла с', wash: p => isM(p) ? 'помыл' : 'помыла', pet: p => isM(p) ? 'погладил' : 'погладила', sleep: p => isM(p) ? 'уложил спать' : 'уложила спать', litter: p => isM(p) ? 'убрал лоток у' : 'убрала лоток у', guest: p => isM(p) ? 'позвал Ириску в гости к' : 'позвала Ириску в гости к' };
+const VERB = { walk: p => isM(p) ? 'отпустил гулять' : 'отпустила гулять', feed: p => isM(p) ? 'покормил' : 'покормила', play: p => isM(p) ? 'поиграл с' : 'поиграла с', wash: p => isM(p) ? 'помыл' : 'помыла', pet: p => isM(p) ? 'погладил' : 'погладила', sleep: p => isM(p) ? 'уложил спать' : 'уложила спать', litter: p => isM(p) ? 'убрал лоток у' : 'убрала лоток у', guest: p => isM(p) ? 'позвал Ириску в гости к' : 'позвала Ириску в гости к' };
 const ACC = { play: 'Пончиком', guest: 'Пончику' };
 
 for (const r of Object.values(rooms)) {
@@ -114,6 +114,8 @@ for (const r of Object.values(rooms)) {
     else if (s.m < 20 && due('bored', 10 * H)) { mark('bored'); await toAll(`🧶 ${pname} скучает и хочет поиграть.`); }
     if (last && now - last > 20 * H && due('miss', 20 * H)) { mark('miss'); await toAll(`😿 ${pname} скучает: к нему никто не заходил ${Math.round((now - last) / H)} ч.`); }
   }
+  const wk = ev.filter(e => e.a === 'walk').slice(-1)[0];
+  if (wk && now - wk.ts >= 2 * H && now - wk.ts < 6 * H && due('walk-' + wk.ts, 7 * 24 * H)) { mark('walk-' + wk.ts); await toAll(`📮 ${pname} вернулся с прогулки и принёс открытку!`, 'Открыть открытку 📮'); }
   const today = dkey(now, tz);
   if (hr === 22 && !asleep && due('bed-' + today, 20 * H)) { mark('bed-' + today); await toAll(`🌙 Уже 22:00. Пора укладывать ${pname === 'Пончик' ? 'Пончика' : 'котика'} спать.`); }
   const md = today.slice(5);
