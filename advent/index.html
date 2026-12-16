@@ -299,8 +299,10 @@ function bindSetup(){let p=me.p;
   $('#go').onclick=()=>{const c=$('#cd').value.trim();if(!p)return toast('Выбери, кто ты');if(!c)return toast('Впиши код комнаты');me.p=p;me.code=c;mate={};mateSeen=0;save();connect();render()}}
 function openMenu(){modal(`<h2 class="mh">Меню</h2>
   <p class="p soft">Ты: <b style="color:var(--ink)">${NAMES[me.p]}</b>, код комнаты: <b style="color:var(--ink)">${esc(me.code)}</b></p>
-  <div class="opts"><button data-m="home">🏠 В Домик Пончика</button><button data-m="who">Сменить игрока или код</button><button data-m="help">Как это работает</button></div>`);
+  <div class="opts"><button data-m="home">🏠 В Домик Пончика</button><button data-m="city">🏙️ Наш город</button><button data-m="pet">🐱 Наш Пончик</button><button data-m="who">Сменить игрока или код</button><button data-m="help">Как это работает</button></div>`);
   $('#mc').querySelector('[data-m="home"]').onclick=()=>{location.href='../'+location.search};
+  $('#mc').querySelector('[data-m="city"]').onclick=()=>{location.href='../city/'+location.search};
+  $('#mc').querySelector('[data-m="pet"]').onclick=()=>{location.href='../pet/'+location.search};
   $('#mc').querySelector('[data-m="who"]').onclick=()=>{me.p=0;save();closeModal();try{mq&&mq.end(true)}catch(e){}mq=null;render()};
   $('#mc').querySelector('[data-m="help"]').onclick=()=>modal(`<h2 class="mh">Как это работает</h2>
    <p class="p">С 1 по 31 декабря каждый день открывается окошко. В нём вопрос, мини-игра, купон или задание вдвоём.</p>

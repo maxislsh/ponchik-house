@@ -189,14 +189,26 @@ const INIT=[['tree',0,0],['pine',1,0],['tree',0,1],['bush',4,0],['pine',0,4],['f
 /* ================= state ================= */
 const other=()=>me.p===1?2:1;
 const seed=LS.get('pd-state')||LS.get('pet-state')||LS.get('adv-state')||{};
-let me=Object.assign({v:1,id:Math.random().toString(36).slice(2,10),p:seed.p||0,code:seed.code||'',items:{},earn:{b:0,w:0,f:0,h:0},spent:{b:0,w:0,f:0,h:0},claims:{},hv:{},note:{t:'',ts:0},cname:{t:'Наш город',ts:0},N:6,seenNote:0,lvl:1,hello:0,tg:0},LS.get('city-state')||{});
+let me=Object.assign({v:1,id:Math.random().toString(36).slice(2,10),p:seed.p||0,code:seed.code||'',gifts:{},items:{},earn:{b:0,w:0,f:0,h:0},spent:{b:0,w:0,f:0,h:0},claims:{},hv:{},note:{t:'',ts:0},cname:{t:'Наш город',ts:0},N:6,seenNote:0,lvl:1,hello:0,tg:0},LS.get('city-state')||{});
 INIT.forEach(it=>{if(!me.items[it.id])me.items[it.id]=it});
 let mate=LS.get('city-mate')||{}, mq=null, mateSeen=0;
+if(!me.gifts)me.gifts={};
+/* other games: Домик (ponchikhouse), календарь (ponchikadvent), котик (ponchikpet) — read their retained progress */
+let ext=Object.assign({h:{},a:{},pt:{}},LS.get('city-ext')||{});
+const HFIN=[4,8,12,18];
+const GIFT={h:{b:3,w:3,f:2,h:2},hf:{b:6,w:6,f:5,h:5},a:{b:1,w:1,f:2,h:2},p:{f:1,h:2}};
+const giftOf=k=>k[0]==='h'?(HFIN.includes(+k.slice(1))?GIFT.hf:GIFT.h):GIFT[k[0]]||{};
+function extKeys(){const out=[];const hs=new Set();Object.values(ext.h).forEach(a=>(a||[]).forEach(n=>Number.isInteger(n)&&n>=0&&n<40&&hs.add(n)));hs.forEach(n=>out.push('h'+n));
+  const ad=new Set();Object.values(ext.a).forEach(o=>Object.keys(o||{}).forEach(d=>{if(+d>=1&&+d<=31)ad.add(+d)}));ad.forEach(d=>out.push('a'+d));
+  const pd=new Set();Object.values(ext.pt).forEach(a=>(a||[]).forEach(d=>{if(/^\d{4}-\d\d-\d\d$/.test(d))pd.add(d)}));pd.forEach(d=>out.push('p'+d));return out}
+function giftsAll(){return Object.assign({},(mate.gifts||{}),me.gifts)}
+function pendingGifts(){const g=giftsAll();return extKeys().filter(k=>!g[k])}
+function giftSum(keys){const o={b:0,w:0,f:0,h:0};keys.forEach(k=>{const r=giftOf(k);RK.forEach(x=>o[x]+=r[x]||0)});return o}
 const save=()=>{LS.set('city-state',me)};
 try{const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;if(u&&u.id)me.tg=u.id}catch(e){}
 
 const sum=(a,b)=>{const o={};RK.forEach(k=>o[k]=(a[k]||0)+(b[k]||0));return o};
-function pool(){const o={};const me2=mate.p===other()?mate:{};RK.forEach(k=>o[k]=START[k]+(me.earn[k]||0)+((me2.earn||{})[k]||0)-(me.spent[k]||0)-((me2.spent||{})[k]||0));return o}
+function pool(){const o={};const me2=mate.p===other()?mate:{};const gs=giftSum(Object.keys(giftsAll()));RK.forEach(k=>o[k]=START[k]+gs[k]+(me.earn[k]||0)+((me2.earn||{})[k]||0)-(me.spent[k]||0)-((me2.spent||{})[k]||0));return o}
 function live(){return Object.values(me.items).filter(it=>!it.del&&CK[it.k])}
 function cozy(){return live().reduce((s,it)=>s+(CK[it.k].c||0),0)}
 function level(){const z=cozy();let l=1;LEVELS.forEach((t,n)=>{if(z>=t)l=n+1});return Math.min(l,LEVELS.length)}
@@ -222,7 +234,7 @@ function layout(){const N=gridN();const occ={};const out=[];
 
 /* ================= network ================= */
 function payload(){const cl={};const keys=Object.keys(me.claims).sort().slice(-60);keys.forEach(k=>cl[k]=me.claims[k]);
-  return{v:1,id:me.id,p:me.p,items:me.items,earn:me.earn,spent:me.spent,claims:cl,hv:me.hv,note:me.note,cname:me.cname,N:me.N,tg:me.tg,ts:Date.now()}}
+  return{v:1,id:me.id,p:me.p,items:me.items,earn:me.earn,spent:me.spent,claims:cl,hv:me.hv,gifts:me.gifts,note:me.note,cname:me.cname,N:me.N,tg:me.tg,ts:Date.now()}}
 function publish(){if(mq&&mq.connected&&me.p&&me.code){try{mq.publish(mq.base+me.p,JSON.stringify(payload()),{qos:1,retain:true})}catch(e){}}}
 function mergeItems(src){let ch=false;for(const id in (src||{})){const a=me.items[id],b=src[id];if(!b||!b.k)continue;if(!a||(b.ts||0)>(a.ts||0)){me.items[id]=b;ch=true}}return ch}
 function mergeShared(o){let ch=mergeItems(o.items);
@@ -231,6 +243,7 @@ function mergeShared(o){let ch=mergeItems(o.items);
 function mergeMine(o){let ch=mergeShared(o);
   ['earn','spent'].forEach(f=>RK.forEach(k=>{if(((o[f]||{})[k]||0)>(me[f][k]||0)){me[f][k]=o[f][k];ch=true}}));
   for(const k in (o.claims||{}))if(!me.claims[k]||(o.claims[k].duo&&!me.claims[k].duo)){me.claims[k]=Object.assign({},me.claims[k],o.claims[k]);ch=true}
+  for(const k in (o.gifts||{}))if(!me.gifts[k]){me.gifts[k]=o.gifts[k];ch=true}
   for(const k in (o.hv||{}))if((o.hv[k]||0)>(me.hv[k]||0)){me.hv[k]=o.hv[k];ch=true}
   if(o.note&&(o.note.ts||0)>(me.note.ts||0)){me.note=o.note;ch=true}
   if(ch){save();publish();render()}}
@@ -241,11 +254,17 @@ function connect(){
   const url=qs.get('broker')||'wss://broker.hivemq.com:8884/mqtt';
   try{mq=mqtt.connect(url,{clientId:'pc'+me.id+Math.random().toString(36).slice(2,6),clean:true,reconnectPeriod:3000,connectTimeout:10000,keepalive:30})}catch(e){mq=null;return status()}
   mq.base=base;
-  mq.on('connect',()=>{mq.subscribe(base+'+',{qos:1});publish();status()});
+  const raw=encodeURIComponent(me.code.trim()),low=encodeURIComponent(me.code.trim().toLowerCase());
+  const XB={h:'ponchikhouse/v2/'+raw+'/',a:'ponchikadvent/v1/'+low+'/',pt:'ponchikpet/v1/'+raw+'/'};
+  mq.on('connect',()=>{mq.subscribe(base+'+',{qos:1});Object.values(XB).forEach(b=>mq.subscribe(b+'+',{qos:0}));publish();status()});
   mq.on('close',status);mq.on('offline',status);
   mq.on('message',(topic,buf)=>{
-    let o;try{o=JSON.parse(buf.toString())}catch(e){return}
-    const p=+topic.slice(base.length);if(!o||!(p===1||p===2))return;
+    let o;try{o=JSON.parse(buf.toString())}catch(e){return}if(!o||typeof o!=='object')return;
+    for(const x in XB)if(topic.startsWith(XB[x])){const q=topic.slice(XB[x].length);if(q!=='1'&&q!=='2')return;
+      const before=pendingGifts().length;ext[x][q]=x==='h'?(Array.isArray(o.s)?o.s:[]):x==='a'?(o.done||{}):(Array.isArray(o.days)?o.days:[]);
+      LS.set('city-ext',ext);if(pendingGifts().length!==before)render();return}
+    if(!topic.startsWith(base))return;
+    const p=+topic.slice(base.length);if(!(p===1||p===2))return;
     if(p===me.p){if(o.id!==me.id)mergeMine(o);return}
     const prev=mate;mate=o;mateSeen=o.ts||0;LS.set('city-mate',o);
     if(prev&&prev.ts){
@@ -486,7 +505,7 @@ function render(){const app=$('#app');
   else{const t=$('.top');t.outerHTML=header();$('#menu').onclick=openMenu}
   const lv=level();if(lv>(me.lvl||1)){me.lvl=lv;me.N=Math.max(me.N,SIZE(lv));save();fitView();applyView()}
   resBar();drawMap();status();placeUI();
-  const t=today();const canClaim=!me.claims[t];const duo=me.claims[t]&&(mate.claims||{})[t]&&!me.claims[t].duo;const newNote=mate.note&&mate.note.t&&(mate.note.ts||0)>(me.seenNote||0);
+  const t=today();const canClaim=!me.claims[t]||pendingGifts().length>0;const duo=me.claims[t]&&(mate.claims||{})[t]&&!me.claims[t].duo;const newNote=mate.note&&mate.note.t&&(mate.note.ts||0)>(me.seenNote||0);
   $('#bar').innerHTML=`<button class="${canClaim||duo?'main':''}" id="bGift"><b>🎁</b>Посылка${canClaim||duo?'<i class="dot"></i>':''}</button><button id="bBuild"><b>🔨</b>Строить</button><button id="bPlaces"><b>📍</b>Наши места</button><button id="bNotes"><b>💌</b>Записки${newNote?'<i class="dot"></i>':''}</button>`;
   $('#bGift').onclick=openGift;$('#bBuild').onclick=()=>openShop();$('#bPlaces').onclick=openPlaces;$('#bNotes').onclick=openNotes;
   if(!me.hello){me.hello=1;save();setTimeout(openHelp,400)}}
@@ -531,7 +550,7 @@ function openItem(id){const it=me.items[id];if(!it)return;const c=CK[it.k];hiId=
   h+=`<div class="row">${c.place?'<button class="btn" id="ed">✏️ Подписать</button>':''}<button class="btn ghost" id="mv">↔️ Переставить</button>${it.k!=='sign'?'<button class="btn ghost" id="rm">🗑️ Убрать</button>':''}</div>`;
   modal(h);
   const e=$('#ed');if(e)e.onclick=()=>editPlace(id);
-  const tp=$('#toPet');if(tp)tp.onclick=()=>{location.href='../pet/'+location.search};
+  const tp=$('#toPet');if(tp)tp.onclick=()=>goGame('../pet/');
   $('#mv').onclick=()=>{$('#modal').classList.remove('on');hiId=null;mode={t:'move',id};drawMap();placeUI()};
   const r=$('#rm');if(r)r.onclick=()=>{if(r.dataset.sure!=='1'){r.dataset.sure='1';r.textContent=`Точно? Вернём ${costHTML(ref).replace(/<[^>]+>/g,' ')}`;return}
     me.items[id]=Object.assign({},it,{del:1,ts:Date.now(),by2:me.p});gain(ref);hiId=null;save();publish();buzz();closeModal();toast('Убрали. Половина ресурсов вернулась')}}
@@ -560,7 +579,16 @@ function openGift(){const t=today();const mine=me.claims[t],theirs=(mate.claims|
   else if(theirs&&!mine.duo){h+=`<div class="box">💞</div><p class="p" style="text-align:center">Вы оба сегодня заглянули в город. За это бонус вдвоём:</p><div class="parcel">${RK.map(k=>`<span>${RES[k].e} ${DUO[k]}</span>`).join('')}</div><button class="btn rose" id="duo" style="width:100%">Забрать бонус вдвоём</button>`}
   else{h+=`<div class="box">📦</div><p class="p" style="text-align:center">${theirs?'На сегодня всё забрано. Завтра будет новая посылка.':`Когда ${NAMES[o]} тоже ${she(o,'откроет','откроет')} свою, вам обоим будет бонус вдвоём 💞`}</p>`}
   h+=`<p class="p soft" style="font-size:14px;margin-top:12px">${me.p===1?'Тебе приходят в основном 🧱 и 🪵, а Ане 🌷 и 💛.':'Тебе приходят в основном 🌷 и 💛, а Максу 🧱 и 🪵.'} Ресурсы общие, так что без второго многое не построить.${st>1?` <br>🔥 Вы заходите вместе ${st} ${plural(st,'день','дня','дней')} подряд.`:''}</p>`;
+  const pg=pendingGifts();const src={h:'🏠 Домик Пончика',a:'🎄 Адвент-календарь',p:'🐱 Наш Пончик'};
+  const by={h:0,a:0,p:0};pg.forEach(k=>by[k[0]]++);const gs=giftSum(pg);
+  h+=`<h3 style="font-size:17px;margin:18px 0 8px">🎁 Подарки из других игр</h3>`;
+  if(pg.length){h+=`<p class="p">${Object.keys(by).filter(k=>by[k]).map(k=>`${src[k]}: ${by[k]} ${k==='h'?plural(by[k],'загадка','загадки','загадок'):k==='a'?plural(by[k],'окошко','окошка','окошек'):plural(by[k],'день','дня','дней')+' с котиком'}`).join('<br>')}</p>
+    <div class="parcel">${RK.filter(k=>gs[k]).map(k=>`<span>${RES[k].e} ${gs[k]}</span>`).join('')}</div><button class="btn rose" id="gx" style="width:100%">Забрать подарки</button>`}
+  else h+=`<p class="p soft" style="font-size:14px">Сюда приходят подарки за каждую решённую загадку в Домике Пончика (за финал главы больше), за каждое открытое окошко календаря и за каждый день, когда кто-то из вас заходил к Пончику. Забрать может любой из вас, ресурсы общие.</p>`;
+  h+=`<div class="row" style="margin-top:10px"><button class="btn ghost" data-go="../">🏠 Домик</button><button class="btn ghost" data-go="../pet/">🐱 Котик</button><button class="btn ghost" data-go="../advent/">🎄 Календарь</button></div>`;
   modal(h);
+  $('#mc').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goGame(b.dataset.go));
+  const gx=$('#gx');if(gx)gx.onclick=()=>{pendingGifts().forEach(k=>me.gifts[k]=me.p);save();publish();confetti(26,['🎁','💛','🌷','🧱','✨']);buzz('heavy');resBar('h');toast('Подарки из других игр уже в городе 🎁');openGift();render();$('#modal').classList.add('on')};
   const op=$('#open');if(op)op.onclick=()=>{$('#bx').classList.add('shake');buzz('medium');op.disabled=true;setTimeout(()=>{me.claims[t]={at:Date.now()};gain(P);save();publish();confetti(18,RK.map(k=>RES[k].e));resBar('h');openGift();render();$('#modal').classList.add('on')},650)};
   const du=$('#duo');if(du)du.onclick=()=>{me.claims[t]=Object.assign({},me.claims[t],{duo:1});gain(DUO);save();publish();confetti(24,['💞','💛','✨']);buzz('heavy');closeModal();toast('Бонус вдвоём у вас 💞')}}
 
@@ -589,19 +617,24 @@ function openMenu(){const z=cozy(),l=level(),nx=LEVELS[l];
     <button class="btn ghost" data-m="help">Как играть</button>
     <button class="btn ghost" data-m="fit">🗺️ Показать весь остров</button>
     <button class="btn ghost" data-m="who">Сменить игрока или код</button>
-   </div>`);
+   </div>
+   <h3 style="font-size:17px;margin:18px 0 8px">Другие наши игры</h3>
+   <div class="row" style="flex-direction:column"><button class="btn ghost" data-go="../">🏠 Домик Пончика</button><button class="btn ghost" data-go="../pet/">🐱 Наш Пончик</button><button class="btn ghost" data-go="../advent/">🎄 Адвент-календарь</button></div>`);
+  $('#mc').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goGame(b.dataset.go));
   const m=k=>$('#mc').querySelector(`[data-m="${k}"]`);
   m('help').onclick=openHelp;
   m('fit').onclick=()=>{fitView();applyView();closeModal()};
   m('who').onclick=()=>{me.p=0;save();closeModal();try{mq&&mq.end(true)}catch(e){}mq=null;$('#app').innerHTML='';render()};
   m('name').onclick=()=>{modal(`<h2 class="mh">Как назовём город?</h2><input type="text" id="cn" maxlength="28" value="${esc(me.cname.t||'')}"><div class="row" style="margin-top:12px"><button class="btn" id="cs">Сохранить</button></div>`);
     $('#cs').onclick=()=>{const v=$('#cn').value.trim()||'Наш город';me.cname={t:v,ts:Date.now()};save();publish();closeModal();toast('Теперь это «'+v+'» 🏙️')}}}
+function goGame(u){location.href=u+(location.search||'')}
 function openHelp(){modal(`<h2 class="mh">Как играть</h2>
   <p class="p">🏝️ Это ваш общий остров. Что ставит один, сразу видит второй.</p>
   <p class="p">🎁 Каждый день у каждого своя посылка: ${NAMES[1]} приносит 🧱 кирпичи и 🪵 доски, ${NAMES[2]} приносит 🌷 цветы и 💛 тепло. Ресурсы общие, а если зашли оба, будет ещё бонус вдвоём.</p>
   <p class="p">🔨 «Строить» или нажми на пустую клетку. Нажми на постройку, чтобы переставить или убрать её.</p>
   <p class="p">📍 Самое главное: <b>Наши места</b>. Офис, где вы познакомились, кафе первого свидания, лавочка первого поцелуя, ваш дом и любые свои места с датой и подписью. Из них получается карта ваших мест.</p>
   <p class="p">🪚 Лесопилка и другие постройки во вкладке «Доход» делают посылки больше и раз в ${HARVEST_H} ч дают урожай.</p>
+  <p class="p">🎁 Другие игры тоже помогают: за загадки Домика, окошки календаря и дни с Пончиком в посылке появляются подарки.</p>
   <p class="p">✨ Чем уютнее город, тем он больше: растёт остров и открываются новые постройки. Пончик тоже тут гуляет, его можно погладить.</p>
   <p class="p soft" style="font-size:14px">Карту можно двигать пальцем и приближать двумя пальцами.</p>
   <button class="btn" data-close2 style="width:100%">Понятно</button>`);$('#mc [data-close2]').onclick=closeModal}
