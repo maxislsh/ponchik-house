@@ -20,14 +20,17 @@ const tg = async (method, body) => {
   return j;
 };
 const btn = (text = '🐱 Открыть котика') => ({ inline_keyboard: [[{ text, web_app: { url: URL } }]] });
-const send = (chat, text, b) => tg('sendMessage', { chat_id: chat, text, reply_markup: btn(b) });
+const SITE = 'https://maxislsh.github.io/ponchik-house/';
+const APPS = { pet: ['🐱 Котик', SITE + 'pet/'], adv: ['🎄 Календарь', SITE + 'advent/'], city: ['🏙️ Город', SITE + 'city/'], house: ['💌 Домик', SITE] };
+const kb = keys => ({ inline_keyboard: keys.map(k => [{ text: APPS[k][0], web_app: { url: APPS[k][1] } }]) });
+const send = (chat, text, b) => tg('sendMessage', { chat_id: chat, text, reply_markup: typeof b === 'object' && b ? b : btn(b) });
 
 // ---- collect retained state
 const client = mqtt.connect(BROKER, { clientId: 'ponchikbot' + Math.random().toString(36).slice(2, 8), clean: true, connectTimeout: 15000 });
 const rooms = {}; let global = {};
 await new Promise((res, rej) => { client.on('connect', res); client.on('error', rej); setTimeout(() => rej(new Error('mqtt timeout')), 20000); });
 client.on('message', (topic, buf) => {
-  if (!buf.length) return;
+  if (!buf.length || !topic.startsWith(ROOT)) return;
   let o; try { o = JSON.parse(buf.toString()); } catch { return; }
   if (topic === ROOT + '_bot') { global = o; return; }
   const [code, who] = topic.slice(ROOT.length).split('/');
@@ -37,6 +40,21 @@ client.on('message', (topic, buf) => {
 });
 client.subscribe([ROOT + '+/+', ROOT + '_bot'], { qos: 1 });
 await new Promise(r => setTimeout(r, 6000));
+// other games of the same couple: calendar, town, house (read-only)
+{
+  const extra = {};
+  for (const r of Object.values(rooms)) {
+    const lc = encodeURIComponent(decodeURIComponent(r.code).trim().toLowerCase()), raw = r.code;
+    extra['ponchikadvent/v1/' + lc + '/'] = [r, 'adv']; extra['ponchikcity/v1/' + lc + '/'] = [r, 'city']; extra['ponchikhouse/v2/' + raw + '/'] = [r, 'house'];
+  }
+  client.on('message', (topic, buf) => {
+    const i = topic.lastIndexOf('/'), base = topic.slice(0, i + 1), who = topic.slice(i + 1);
+    const m = extra[base]; if (!m || !buf.length || (who !== '1' && who !== '2')) return;
+    try { const o = JSON.parse(buf.toString()); (m[0][m[1]] ||= {})[who] = o; } catch { }
+  });
+  const subs = Object.keys(extra).map(b => b + '+');
+  if (subs.length) { client.subscribe(subs, { qos: 0 }); await new Promise(r => setTimeout(r, 4000)); }
+}
 const pub = (t, o) => new Promise(r => client.publish(t, JSON.stringify(o), { qos: 1, retain: true }, r));
 
 // ---- /start and other messages to the bot
@@ -125,13 +143,14 @@ for (const r of Object.values(rooms)) {
   const allEv = ps.flatMap(o => (o.ev || []).map(e => ({ ...e, p: o.p }))).filter(e => e.ts > now - 50 * H).sort((a, b) => a.ts - b.ts);
   const sk = allEv.filter(e => e.a === 'sick').slice(-1)[0], meds = sk ? allEv.filter(e => e.a === 'med' && e.ts > sk.ts) : [];
   const medBy = new Set(meds.map(e => e.p)), sick = !!sk && !(medBy.size >= 2 || meds.length >= 3) && now - sk.ts < 48 * H;
-  const pot = ps.map(o => o.pot).filter(x => x && x.id).sort((a, b) => b.ts - a.ts)[0];
+  const pot = ps.map(o => o.pot).filter(x => x && x.id).sort((a, b) => b.ts - a.ts)[0]; let potNeeds = false;
   if (pot && !ps.some(o => (o.harv || []).includes(pot.id))) {
     const wd = [...new Set(ps.flatMap(o => (o.water || []).filter(w => w.id === pot.id).map(w => w.d)))].sort();
     const need = { catnip: 4, berry: 5, sun: 6 }[pot.seed] || 5, lastD = wd.length ? wd[wd.length - 1] : null;
     const gap = lastD ? Math.round((Date.parse(today) - Date.parse(lastD)) / 864e5) : 1;
     if (wd.length >= need) { if (hr >= 10 && hr < 22 && due('harv-' + pot.id, 24 * H)) { mark('harv-' + pot.id); await toAll2('🌱 На подоконнике созрел урожай! Соберите его.', 'Собрать урожай'); } }
-    else if (!wd.includes(today) && gap < 3 && hr >= 18 && hr < 23 && due('pot-' + today, 20 * H)) { mark('pot-' + today); await toAll2(gap >= 2 ? '🥀 Росток на подоконнике сохнет! Полейте сегодня, иначе он завянет.' : '🪴 Огородик сегодня ещё не полит. Кто польёт?', 'Полить 💧'); }
+    if (wd.length < need && !wd.includes(today) && gap < 3) potNeeds = true;
+    if (wd.length < need && !wd.includes(today) && gap < 3 && hr >= 18 && hr < 23 && due('pot-' + today, 20 * H)) { mark('pot-' + today); await toAll2(gap >= 2 ? '🥀 Росток на подоконнике сохнет! Полейте сегодня, иначе он завянет.' : '🪴 Огородик сегодня ещё не полит. Кто польёт?', 'Полить 💧'); }
   }
   if (!quiet) {
     if (sick) for (const o of chats) if (!medBy.has(o.p) && due('sick-' + o.p + '-' + sk.ts, 4 * H)) { mark('sick-' + o.p + '-' + sk.ts); await toOne(o, `🤧 ${pname} простыл! Ему нужно лекарство от тебя${medBy.size ? `: ${name(3 - o.p)} уже ${isM(3 - o.p) ? 'дал' : 'дала'} свою дозу` : ''}.`, 'Дать лекарство 💊'); }
@@ -150,11 +169,39 @@ for (const r of Object.values(rooms)) {
         else if (!va && !vb) { mark('nudge-' + today); await toAll2(`🐾 Сегодня к ${dat} ещё никто не заходил. Загляните хоть на минутку!`); }
       }
     }
-    // winter: morning hello with snowflakes and the countdown
-    if (season && hr >= 10 && hr < 12 && due('snow-' + today, 20 * H)) {
-      mark('snow-' + today);
-      const cd = md >= '12-01' && md <= '12-30' ? ` До Нового года ${daysToNY} ${daysToNY % 10 === 1 && daysToNY !== 11 ? 'день' : daysToNY % 10 >= 2 && daysToNY % 10 <= 4 && (daysToNY < 12 || daysToNY > 14) ? 'дня' : 'дней'}!` : '';
-      await toAll2(`❄️ Доброе утро! В комнате у ${acc} выпали свежие снежинки, собери их для новогодних нарядов.${cd}`, 'Собрать снежинки ❄️');
+    // one morning message about all the games, and one evening "still to do"
+    const todo = o => {
+      const out = [], keys = [];
+      const a = r.adv && r.adv[o.p], dd = +today.slice(8);
+      if (a && today.slice(0, 7) === '2026-12' && !(a.done || {})[dd]) { out.push(`🎄 окошко №${dd} в адвент-календаре`); keys.push('adv'); }
+      const c = r.city && r.city[o.p];
+      if (c) {
+        const all = {}, hvAll = {}, prod = new Set(['sawmill', 'brickyard', 'greenhouse', 'teahouse']);
+        for (const p of [1, 2]) { const x = r.city[p] || {}; for (const [id, it] of Object.entries(x.items || {})) if (it && (!all[id] || (it.ts || 0) > (all[id].ts || 0))) all[id] = it; for (const [id, t] of Object.entries(x.hv || {})) hvAll[id] = Math.max(hvAll[id] || 0, t || 0); }
+        const ready = Object.entries(all).filter(([id, it]) => !it.del && prod.has(it.k) && now - (hvAll[id] || 0) > 8 * H).length;
+        const parts = [];
+        if (!(c.claims || {})[today]) parts.push('посылка дня');
+        if (ready) parts.push(`урожай с ${ready} ${ready === 1 ? 'постройки' : 'построек'}`);
+        if (parts.length) { out.push('🏙️ в городе ' + parts.join(' и ')); keys.push('city'); }
+      }
+      const hs = r.house || {}, h = hs[o.p];
+      if (h && [1, 2].some(p => ((hs[p] || {}).s || []).includes(4)) && !(h.q || {})[today]) { out.push('💌 вопрос дня в Домике'); keys.push('house'); }
+      return { out, keys };
+    };
+    if (hr >= 9 && hr < 12) for (const o of chats) if (due('dg-' + o.p + '-' + today, 20 * H)) {
+      const t = todo(o), cat = [];
+      if (s.f < 30) cat.push('проголодался'); if (s.m < 25) cat.push('скучает'); if (s.c < 25) cat.push('чумазый'); if (litter >= 60) cat.push('ждёт, когда уберут лоток');
+      if (potNeeds) cat.push('просит полить огородик');
+      let msg = `☀️ Доброе утро, ${name(o.p)}! Вот что ждёт сегодня:\n\n🐱 ${pname} ${cat.length ? cat.join(', ') : 'в порядке и ждёт тебя'}${season ? ', а в комнате выпали свежие снежинки ❄️' : ''}`;
+      if (t.out.length) msg += '\n' + t.out.join('\n');
+      if (md >= '12-01' && md <= '12-30') msg += `\n\n🎄 До Нового года ${daysToNY} ${daysToNY % 10 === 1 && daysToNY !== 11 ? 'день' : daysToNY % 10 >= 2 && daysToNY % 10 <= 4 && (daysToNY < 12 || daysToNY > 14) ? 'дня' : 'дней'}!`;
+      mark('dg-' + o.p + '-' + today);
+      await toOne(o, msg, kb(['pet', ...t.keys]));
+    }
+    if (hr >= 20 && hr < 22) for (const o of chats) if (due('ev-' + o.p + '-' + today, 20 * H)) {
+      const t = todo(o); if (!t.out.length) continue;
+      mark('ev-' + o.p + '-' + today);
+      await toOne(o, `🌙 Сегодня ещё не сделано:\n${t.out.join('\n')}\n\nПончик напоминает, пока день не закончился 🐾`, kb(t.keys));
     }
     // letter under the tree
     if (md >= '12-26' && md <= '12-30' && hr >= 18) for (const o of chats) if (!(o.nyl && o.nyl.t) && due('nyl-' + o.p + '-' + today, 20 * H)) { mark('nyl-' + o.p + '-' + today); await toOne(o, `🎄 Ты ещё не ${o.p === 2 ? 'спрятала' : 'спрятал'} новогоднее письмо под ёлку для ${o.p === 1 ? 'Ани' : 'Макса'}. Оно откроется 31 декабря. Меню → «Новогоднее письмо».`); }
