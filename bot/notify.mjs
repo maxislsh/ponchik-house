@@ -125,6 +125,14 @@ for (const r of Object.values(rooms)) {
   const allEv = ps.flatMap(o => (o.ev || []).map(e => ({ ...e, p: o.p }))).filter(e => e.ts > now - 50 * H).sort((a, b) => a.ts - b.ts);
   const sk = allEv.filter(e => e.a === 'sick').slice(-1)[0], meds = sk ? allEv.filter(e => e.a === 'med' && e.ts > sk.ts) : [];
   const medBy = new Set(meds.map(e => e.p)), sick = !!sk && !(medBy.size >= 2 || meds.length >= 3) && now - sk.ts < 48 * H;
+  const pot = ps.map(o => o.pot).filter(x => x && x.id).sort((a, b) => b.ts - a.ts)[0];
+  if (pot && !ps.some(o => (o.harv || []).includes(pot.id))) {
+    const wd = [...new Set(ps.flatMap(o => (o.water || []).filter(w => w.id === pot.id).map(w => w.d)))].sort();
+    const need = { catnip: 4, berry: 5, sun: 6 }[pot.seed] || 5, lastD = wd.length ? wd[wd.length - 1] : null;
+    const gap = lastD ? Math.round((Date.parse(today) - Date.parse(lastD)) / 864e5) : 1;
+    if (wd.length >= need) { if (hr >= 10 && hr < 22 && due('harv-' + pot.id, 24 * H)) { mark('harv-' + pot.id); await toAll2('🌱 На подоконнике созрел урожай! Соберите его.', 'Собрать урожай'); } }
+    else if (!wd.includes(today) && gap < 3 && hr >= 18 && hr < 23 && due('pot-' + today, 20 * H)) { mark('pot-' + today); await toAll2(gap >= 2 ? '🥀 Росток на подоконнике сохнет! Полейте сегодня, иначе он завянет.' : '🪴 Огородик сегодня ещё не полит. Кто польёт?', 'Полить 💧'); }
+  }
   if (!quiet) {
     if (sick) for (const o of chats) if (!medBy.has(o.p) && due('sick-' + o.p + '-' + sk.ts, 4 * H)) { mark('sick-' + o.p + '-' + sk.ts); await toOne(o, `🤧 ${pname} простыл! Ему нужно лекарство от тебя${medBy.size ? `: ${name(3 - o.p)} уже ${isM(3 - o.p) ? 'дал' : 'дала'} свою дозу` : ''}.`, 'Дать лекарство 💊'); }
     if (s.f < 10 && due('starving', 4 * H)) { mark('starving'); mark('hungry'); await toAll2(`😿😿 ${pname} очень голодный и грустно смотрит на пустую миску. Покормите его скорее!`, 'Покормить 🍽️'); }
