@@ -106,6 +106,21 @@ textarea{min-height:90px;resize:vertical}
 .wave{animation:wave 6s ease-in-out infinite}
 @keyframes wave{50%{transform:translateX(14px)}}
 #cat{transition:transform 2.4s linear}
+.gl{animation:gl 1.3s steps(2,jump-none) infinite}
+@keyframes gl{50%{opacity:.3}}
+.fw{animation:fw 2.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes fw{0%{transform:scale(.15);opacity:0}15%{opacity:1}100%{transform:scale(1.15);opacity:0}}
+.goalchip{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);border:0;border-radius:14px;background:rgba(42,28,59,.86);color:#fff;font:800 14px Nunito,sans-serif;padding:8px 12px;display:flex;align-items:center;gap:8px;cursor:pointer}
+.goalchip i{display:block;width:64px;height:7px;border-radius:9px;background:#55406e;overflow:hidden;flex:none}.goalchip i b{display:block;height:100%;background:linear-gradient(90deg,#ffc857,#ff6b8b)}
+.goalchip.ready{background:#ff6b8b;animation:bob 1.6s ease-in-out infinite}
+.gr{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.gr .e{font-size:20px;width:26px;text-align:center}
+.gr .bar2{flex:1}
+.gr .bar2 div{display:flex;height:10px;border-radius:9px;background:var(--bg2);overflow:hidden}
+.gr .bar2 span{font:800 12px Nunito,sans-serif;color:var(--soft)}
+.gr button{border:1px solid var(--line);background:var(--bg2);border-radius:10px;min-width:44px;min-height:38px;font:800 14px Nunito,sans-serif;cursor:pointer}
+.gr button:disabled{opacity:.35}
+.mates{display:flex;gap:12px;font-size:13px;margin:0 0 12px}.mates i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .snow i{position:absolute;top:-10px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.8;animation:sn linear infinite}
 @keyframes sn{to{transform:translate(20px,110vh)}}
@@ -180,6 +195,12 @@ const CAT=[
  {k:'wheel',g:'big',n:'Колесо обозрения',e:'🎡',cost:{b:6,w:8,h:6},c:15,L:4,top:92},
  {k:'lighthouse',g:'big',n:'Маяк',e:'🗼',cost:{b:8,w:3,h:5},c:14,L:5,top:96},
  {k:'castle',g:'big',n:'Замок любви',e:'🏰',cost:{b:15,w:8,f:6,h:10},c:30,L:6,top:84},
+ {k:'rink',g:'goal',n:'Каток с огоньками',e:'⛸️',cost:{},c:20,L:99,top:34},
+ {k:'bigtree',g:'goal',n:'Большая ёлка на площади',e:'🎄',cost:{},c:20,L:99,top:84},
+ {k:'fireworks',g:'goal',n:'Сцена с новогодним салютом',e:'🎆',cost:{},c:20,L:99,top:90},
+ {k:'bridge',g:'goal',n:'Мостик влюблённых',e:'🌉',cost:{},c:20,L:99,top:34},
+ {k:'balloon',g:'goal',n:'Воздушный шар',e:'🎈',cost:{},c:20,L:99,top:92},
+ {k:'observatory',g:'goal',n:'Обсерватория',e:'🔭',cost:{},c:20,L:99,top:62},
  {k:'sign',g:'x',n:'Табличка «Наш город»',e:'🪧',cost:{},c:0,L:99,top:30},
 ];
 const CK={};CAT.forEach(c=>CK[c.k]=c);
@@ -189,10 +210,10 @@ const INIT=[['tree',0,0],['pine',1,0],['tree',0,1],['bush',4,0],['pine',0,4],['f
 /* ================= state ================= */
 const other=()=>me.p===1?2:1;
 const seed=LS.get('pd-state')||LS.get('pet-state')||LS.get('adv-state')||{};
-let me=Object.assign({v:1,id:Math.random().toString(36).slice(2,10),p:seed.p||0,code:seed.code||'',gifts:{},items:{},earn:{b:0,w:0,f:0,h:0},spent:{b:0,w:0,f:0,h:0},claims:{},hv:{},note:{t:'',ts:0},cname:{t:'Наш город',ts:0},N:6,seenNote:0,lvl:1,hello:0,tg:0},LS.get('city-state')||{});
+let me=Object.assign({v:1,id:Math.random().toString(36).slice(2,10),p:seed.p||0,code:seed.code||'',gifts:{},gc:{},items:{},earn:{b:0,w:0,f:0,h:0},spent:{b:0,w:0,f:0,h:0},claims:{},hv:{},note:{t:'',ts:0},cname:{t:'Наш город',ts:0},N:6,seenNote:0,lvl:1,hello:0,tg:0},LS.get('city-state')||{});
 INIT.forEach(it=>{if(!me.items[it.id])me.items[it.id]=it});
 let mate=LS.get('city-mate')||{}, mq=null, mateSeen=0;
-if(!me.gifts)me.gifts={};
+if(!me.gifts)me.gifts={};if(!me.gc)me.gc={};
 /* other games: Домик (ponchikhouse), календарь (ponchikadvent), котик (ponchikpet) — read their retained progress */
 let ext=Object.assign({h:{},a:{},pt:{}},LS.get('city-ext')||{});
 const HFIN=[4,8,12,18];
@@ -203,12 +224,30 @@ function extKeys(){const out=[];const hs=new Set();Object.values(ext.h).forEach(
   const pd=new Set();Object.values(ext.pt).forEach(a=>(a||[]).forEach(d=>{if(/^\d{4}-\d\d-\d\d$/.test(d))pd.add(d)}));pd.forEach(d=>out.push('p'+d));return out}
 function giftsAll(){return Object.assign({},(mate.gifts||{}),me.gifts)}
 function pendingGifts(){const g=giftsAll();return extKeys().filter(k=>!g[k])}
+/* ===== goal of the week: one big thing you can only build together ===== */
+const GOALS=[{k:'rink',n:'Каток с огоньками',d:'Зальём каток на площади и развесим над ним гирлянды.',need:{b:12,w:20,f:10,h:20}},
+ {k:'bigtree',n:'Большая ёлка на площади',d:'Главная ёлка города с игрушками и звездой.',need:{b:10,w:20,f:20,h:20}},
+ {k:'fireworks',n:'Сцена с новогодним салютом',d:'Чтобы встретить Новый год прямо в нашем городе.',need:{b:22,w:18,f:12,h:24}},
+ {k:'bridge',n:'Мостик влюблённых',d:'С замочками, на которых наши имена.',need:{b:22,w:22,f:12,h:18}},
+ {k:'balloon',n:'Воздушный шар',d:'Чтобы посмотреть на наш город сверху.',need:{b:10,w:22,f:22,h:22}},
+ {k:'observatory',n:'Обсерватория',d:'Смотреть на звёзды вдвоём.',need:{b:26,w:18,f:10,h:22}}];
+const W0=new Date(2026,11,14), SHARE=.2;
+function weekIdx(){const d=now();const days=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-W0)/864e5);return Math.max(0,Math.floor(days/7))}
+function goalAt(n){const g=GOALS[n%GOALS.length];const m=1+Math.floor(n/GOALS.length)*.5;const need={};RK.forEach(k=>need[k]=Math.round((g.need[k]||0)*m));return Object.assign({},g,{idx:n,key:'g'+n,need})}
+const gcOf=(o,key)=>((o&&o.gc)||{})[key]||{};
+const gsum=o=>RK.reduce((s,k)=>s+(o[k]||0),0);
+function gState(g){const a=gcOf(me,g.key),b=gcOf(mate.p===other()?mate:{},g.key);const tot={};RK.forEach(k=>tot[k]=(a[k]||0)+(b[k]||0));
+  const needSum=gsum(g.need),minEach=Math.ceil(needSum*SHARE);const full=RK.every(k=>tot[k]>=g.need[k]);
+  const done=full&&gsum(a)>=minEach&&gsum(b)>=minEach;const pct=Math.min(1,RK.reduce((s,k)=>s+Math.min(tot[k],g.need[k]),0)/needSum);
+  const placed=live().some(it=>it.goal===g.key);return{mine:a,theirs:b,tot,full,done,pct,minEach,placed}}
+function gcSpent(){const o={b:0,w:0,f:0,h:0};[me,mate.p===other()?mate:{}].forEach(x=>Object.values((x&&x.gc)||{}).forEach(c=>RK.forEach(k=>o[k]+=c[k]||0)));return o}
+function daysToMonday(){const d=now();const w=(d.getDay()+6)%7;return 7-w}
 function giftSum(keys){const o={b:0,w:0,f:0,h:0};keys.forEach(k=>{const r=giftOf(k);RK.forEach(x=>o[x]+=r[x]||0)});return o}
 const save=()=>{LS.set('city-state',me)};
 try{const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;if(u&&u.id)me.tg=u.id}catch(e){}
 
 const sum=(a,b)=>{const o={};RK.forEach(k=>o[k]=(a[k]||0)+(b[k]||0));return o};
-function pool(){const o={};const me2=mate.p===other()?mate:{};const gs=giftSum(Object.keys(giftsAll()));RK.forEach(k=>o[k]=START[k]+gs[k]+(me.earn[k]||0)+((me2.earn||{})[k]||0)-(me.spent[k]||0)-((me2.spent||{})[k]||0));return o}
+function pool(){const o={};const me2=mate.p===other()?mate:{};const gs=giftSum(Object.keys(giftsAll())),gc=gcSpent();RK.forEach(k=>o[k]=START[k]+gs[k]-gc[k]+(me.earn[k]||0)+((me2.earn||{})[k]||0)-(me.spent[k]||0)-((me2.spent||{})[k]||0));return o}
 function live(){return Object.values(me.items).filter(it=>!it.del&&CK[it.k])}
 function cozy(){return live().reduce((s,it)=>s+(CK[it.k].c||0),0)}
 function level(){const z=cozy();let l=1;LEVELS.forEach((t,n)=>{if(z>=t)l=n+1});return Math.min(l,LEVELS.length)}
@@ -234,7 +273,7 @@ function layout(){const N=gridN();const occ={};const out=[];
 
 /* ================= network ================= */
 function payload(){const cl={};const keys=Object.keys(me.claims).sort().slice(-60);keys.forEach(k=>cl[k]=me.claims[k]);
-  return{v:1,id:me.id,p:me.p,items:me.items,earn:me.earn,spent:me.spent,claims:cl,hv:me.hv,gifts:me.gifts,note:me.note,cname:me.cname,N:me.N,tg:me.tg,ts:Date.now()}}
+  return{v:1,id:me.id,p:me.p,items:me.items,earn:me.earn,spent:me.spent,claims:cl,hv:me.hv,gifts:me.gifts,gc:me.gc,note:me.note,cname:me.cname,N:me.N,tg:me.tg,ts:Date.now()}}
 function publish(){if(mq&&mq.connected&&me.p&&me.code){try{mq.publish(mq.base+me.p,JSON.stringify(payload()),{qos:1,retain:true})}catch(e){}}}
 function mergeItems(src){let ch=false;for(const id in (src||{})){const a=me.items[id],b=src[id];if(!b||!b.k)continue;if(!a||(b.ts||0)>(a.ts||0)){me.items[id]=b;ch=true}}return ch}
 function mergeShared(o){let ch=mergeItems(o.items);
@@ -243,6 +282,7 @@ function mergeShared(o){let ch=mergeItems(o.items);
 function mergeMine(o){let ch=mergeShared(o);
   ['earn','spent'].forEach(f=>RK.forEach(k=>{if(((o[f]||{})[k]||0)>(me[f][k]||0)){me[f][k]=o[f][k];ch=true}}));
   for(const k in (o.claims||{}))if(!me.claims[k]||(o.claims[k].duo&&!me.claims[k].duo)){me.claims[k]=Object.assign({},me.claims[k],o.claims[k]);ch=true}
+  for(const g in (o.gc||{})){const c=o.gc[g]||{};me.gc[g]=me.gc[g]||{};RK.forEach(k=>{if((c[k]||0)>(me.gc[g][k]||0)){me.gc[g][k]=c[k];ch=true}})}
   for(const k in (o.gifts||{}))if(!me.gifts[k]){me.gifts[k]=o.gifts[k];ch=true}
   for(const k in (o.hv||{}))if((o.hv[k]||0)>(me.hv[k]||0)){me.hv[k]=o.hv[k];ch=true}
   if(o.note&&(o.note.ts||0)>(me.note.ts||0)){me.note=o.note;ch=true}
@@ -269,6 +309,8 @@ function connect(){
     const prev=mate;mate=o;mateSeen=o.ts||0;LS.set('city-mate',o);
     if(prev&&prev.ts){
       for(const id in (o.items||{})){const it=o.items[id];if(it.by===p&&!it.del&&!(prev.items||{})[id]&&CK[it.k])toast(`${NAMES[p]} ${she(p,'построил','построила')}: ${it.name||CK[it.k].n} ${CK[it.k].e}`)}
+      for(const g in (o.gc||{})){if(gsum(o.gc[g]||{})>gsum((prev.gc||{})[g]||{})){const G=goalAt(+g.slice(1));mate=prev;const was=gState(G).done;mate=o;const st2=gState(G);
+        toast(st2.done&&!was?`${G.n}: готово! Вы сделали это вдвоём 🎉`:`${NAMES[p]} ${she(p,'вложил','вложила')} ресурсы в «${G.n}» 🏗️`)}}
       const t=today();if((o.claims||{})[t]&&!(prev.claims||{})[t])toast(`${NAMES[p]} ${she(p,'открыл','открыла')} свою посылку 🎁`);
       if(o.note&&o.note.ts>((prev.note||{}).ts||0)&&o.note.t)toast(`${NAMES[p]} ${she(p,'оставил','оставила')} записку 💌`);
     }
@@ -288,7 +330,13 @@ const ctr=(i,j)=>iso(i+.5,j+.5);
 function hex2(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
 function mix(a,b,t){const x=hex2(a),y=hex2(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')}
 const shade=(h,k)=>k>0?mix(h,'#ffffff',k):mix(h,'#000000',-k);
-let NIGHT=false,SNOW=false;
+let NIGHT=false,SNOW=false,FEST=false;
+const GLC=['#ff5d73','#ffd166','#7ee8a2','#7cc6ff','#d29bff'];
+function garland(pts,n,sag=2.5){if(!FEST)return'';let o='';const lit=NIGHT;
+  for(let s2=0;s2<pts.length-1;s2++){const [a,b]=[pts[s2],pts[s2+1]];if(lit)o+=`<path d="M${f1(a[0])},${f1(a[1])} Q${f1((a[0]+b[0])/2)},${f1((a[1]+b[1])/2+sag*2)} ${f1(b[0])},${f1(b[1])}" stroke="#3a2f4f" stroke-width=".6" fill="none"/>`;
+    for(let i=0;i<n;i++){const t=(i+.5)/n;const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t+sag*4*t*(1-t);const c=GLC[(i+s2*2)%GLC.length];
+      o+=lit?`<circle cx="${f1(x)}" cy="${f1(y)}" r="2.6" fill="${c}" opacity=".35"/><circle class="gl" style="animation-delay:-${((i*.37+s2*.5)%1.3).toFixed(2)}s" cx="${f1(x)}" cy="${f1(y)}" r="1.3" fill="${c}"/>`:`<circle cx="${f1(x)}" cy="${f1(y)}" r="1" fill="${mix(c,'#ffffff',.3)}" opacity=".8"/>`}}
+  return o}
 const C=h=>h[0]==='!'?h.slice(1):NIGHT?mix(h,'#1a1f45',.48):h;
 const CR=h=>C(SNOW?mix(h,'#f4f8ff',.62):h);
 const f1=n=>Math.round(n*10)/10;
@@ -323,13 +371,14 @@ function bld(cx,cy,o){const s=o.s||.72,a=TW/2*s,b=TH/2*s,h=o.h||20,w=o.wall||'#f
   if(o.aw){const v=fh*.86;g+=poly([L(0,v),L(1,v),L(1.04,v-5),L(-.04,v-5)],o.aw)+poly([R(0,v),R(1,v),R(1.04,v-5),R(-.04,v-5)],shade(o.aw,-.15))}
   if(o.chim){const c=[cx+a*.35,cy-h-2];g+=box(c[0],c[1],3,1.6,(o.rh||12)*.9+4,'#a35a48','#b9684f','#8f4c3c')}
   g+=roof(cx,cy,a,b,h,o);
+  g+=garland([L(-.02,h-1),L(1,h-1),R(1.02,h-1)],5);
   if(o.sign)g+=`<circle cx="${f1(cx-a*.55)}" cy="${f1(cy-h*.55-6)}" r="8.5" fill="${C('#fff7e6')}" stroke="${C('#7a4b35')}" stroke-width="1.2"/>`+emo(cx-a*.55,cy-h*.55-6,o.sign,10);
   return g}
 function treeD(cx,cy,col='#5dbb63',r=1){const rr=rnd(cx+','+cy);const t=`<rect x="${f1(cx-2)}" y="${f1(cy-14*r)}" width="4" height="${f1(14*r)}" rx="1.5" fill="${C('#8a5a3c')}"/>`;
   const leaves=SNOW&&col==='#5dbb63'?'#d9ece6':col;
   return `<ellipse cx="${cx}" cy="${f1(cy+1)}" rx="10" ry="4" fill="#000" opacity=".12"/>`+t+`<circle cx="${f1(cx-6*r)}" cy="${f1(cy-18*r)}" r="${f1(8*r)}" fill="${C(shade(leaves,-.1))}"/><circle cx="${f1(cx+6*r)}" cy="${f1(cy-19*r)}" r="${f1(8*r)}" fill="${C(shade(leaves,-.15))}"/><circle cx="${cx}" cy="${f1(cy-26*r)}" r="${f1(10*r)}" fill="${C(leaves)}"/><circle cx="${f1(cx-3*r)}" cy="${f1(cy-29*r)}" r="${f1(3.5*r)}" fill="#fff" opacity=".18"/>`+(col==='#ffb7cf'?[0,1,2,3,4].map(()=>`<circle cx="${f1(cx+(rr()-.5)*22)}" cy="${f1(cy-14-rr()*20)}" r="1.6" fill="#fff" opacity=".8"/>`).join(''):'')}
 function pineD(cx,cy){const g=SNOW?'#e6f2ee':'#2f8f5b';return `<ellipse cx="${cx}" cy="${f1(cy+1)}" rx="9" ry="4" fill="#000" opacity=".12"/><rect x="${cx-2}" y="${cy-8}" width="4" height="8" fill="${C('#8a5a3c')}"/>`+
-  [[0,14,30],[10,11,24],[19,8,18]].map(([y,w,hh])=>`<polygon points="${P([[cx-w,cy-6-y],[cx+w,cy-6-y],[cx,cy-6-y-hh*.75]])}" fill="${C(shade(g,-y/80))}"/>`).join('')}
+  [[0,14,30],[10,11,24],[19,8,18]].map(([y,w,hh])=>`<polygon points="${P([[cx-w,cy-6-y],[cx+w,cy-6-y],[cx,cy-6-y-hh*.75]])}" fill="${C(shade(g,-y/80))}"/>`).join('')+garland([[cx-11,cy-9],[cx+10,cy-13]],4,1)+garland([[cx-8,cy-19],[cx+7,cy-23]],3,1)+garland([[cx-5,cy-28],[cx+4,cy-31]],2,1)}
 function catD(){return `<ellipse cx="0" cy="1" rx="8" ry="3" fill="#000" opacity=".15"/><path d="M6,-5 q8,-2 6,-10" stroke="${C('#f0a95a')}" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-5" rx="8" ry="5.5" fill="${C('#f6b968')}"/><circle cx="-6" cy="-12" r="5.5" fill="${C('#f6b968')}"/><polygon points="-10,-15 -9,-21 -6,-16" fill="${C('#f6b968')}"/><polygon points="-5,-16 -2,-21 -1.5,-14" fill="${C('#f6b968')}"/><circle cx="-8" cy="-12.5" r=".9" fill="#3a2a1a"/><circle cx="-4.6" cy="-12.5" r=".9" fill="#3a2a1a"/><circle cx="-6.3" cy="-10.6" r=".7" fill="#ff8aa1"/>`}
 function placeLook(cx,cy,it){const sg=it.sign||'📍';switch(it.look||'cafe'){
   case'resto':return bld(cx,cy,{h:20,wall:'#f2c9a0',roof:'gable2',rc:'#8c3b4a',aw:'#c4475c',sign:sg});
@@ -388,6 +437,25 @@ const DRAW={
     [[-22,-2],[22,-2]].forEach(([dx,dy])=>{g+=box(x+dx,y+dy-4,7,3.5,44,'#ead0f2','#f3e3f7','#d6b8e0')+`<polygon points="${P([[x+dx-8,y+dy-48],[x+dx+8,y+dy-48],[x+dx,y+dy-66]])}" fill="${CR('#ff6b8b')}"/><path d="M${x+dx},${y+dy-66} l0,-8 l7,2.5 l-7,2.5" fill="${C('#ffc857')}" stroke="${C('#8a5a3c')}"/>`});
     return g+`<path d="M${x},${y-38} c-6,-7 -14,1 0,9 c14,-8 6,-16 0,-9z" fill="${C('#ff6b8b')}"/>`},
   place:(x,y,it)=>placeLook(x,y,it),
+  rink:(x,y)=>{let g=`<ellipse cx="${x}" cy="${y+1}" rx="29" ry="14.5" fill="${C('#ffffff')}"/><ellipse cx="${x}" cy="${y}" rx="26" ry="12.6" fill="${C('#cdeeff')}"/><path d="M${x-14},${y-3} q10,-6 22,1 M${x-6},${y+5} q9,3 18,-3" stroke="#fff" stroke-width="1.2" fill="none" opacity=".8"/>`;
+    const posts=[];for(let n=0;n<8;n++){const a=Math.PI*(n/7);posts.push([x-28*Math.cos(a),y-13.5*Math.sin(a)])}
+    posts.forEach(p=>{g+=`<rect x="${f1(p[0]-1)}" y="${f1(p[1]-16)}" width="2" height="16" fill="${C('#8a5a3c')}"/>`});
+    g+=garland(posts.map(p=>[p[0],p[1]-16]),3,1.5)||posts.slice(0,-1).map((p,n)=>`<circle cx="${f1(p[0])}" cy="${f1(p[1]-16)}" r="1.6" fill="${GLC[n%5]}"/>`).join('');
+    g+=`<g><circle cx="${x-7}" cy="${y-7}" r="2.6" fill="${C('#ff6b8b')}"/><rect x="${x-9}" y="${y-5}" width="4" height="6" rx="2" fill="${C('#ff6b8b')}"/><circle cx="${x+6}" cy="${y-5}" r="2.6" fill="${C('#7cc6ff')}"/><rect x="${x+4}" y="${y-3}" width="4" height="6" rx="2" fill="${C('#7cc6ff')}"/></g>`+emo(x,y-28,'💞',9);return g},
+  bigtree:(x,y)=>{const gC=SNOW?'#cfe6dc':'#2f8f5b';let g=`<ellipse cx="${x}" cy="${y+1}" rx="20" ry="8" fill="#000" opacity=".15"/><rect x="${x-3}" y="${y-12}" width="6" height="12" fill="${C('#8a5a3c')}"/>`;
+    [[0,24,36],[16,19,30],[30,14,26],[43,9,20]].forEach(([yy,w,hh])=>{g+=`<polygon points="${P([[x-w,y-10-yy],[x+w,y-10-yy],[x,y-10-yy-hh*.8]])}" fill="${C(shade(gC,-yy/120))}"/>`});
+    const r=rnd('bigtree');for(let n=0;n<16;n++){const yy=8+r()*52,w=Math.max(3,22-yy*.33);g+=`<circle cx="${f1(x+(r()-.5)*2*w)}" cy="${f1(y-10-yy)}" r="2.3" fill="${C(GLC[n%5])}"/>`}
+    g+=garland([[x-20,y-14],[x+19,y-20]],6,1.2)+garland([[x-14,y-32],[x+14,y-37]],5,1.2)+garland([[x-9,y-48],[x+8,y-52]],3,1);
+    return g+glow(x,y-76,22)+emo(x,y-76,'⭐',14)},
+  fireworks:(x,y)=>{let g=bld(x,y,{h:12,wall:'#6c5ce7',roof:'flat',door:false,s:.84})+`<path d="M${x-22},${y-12} q22,-34 44,0" stroke="${C('#ffc857')}" stroke-width="3" fill="none"/>`+emo(x,y-26,'🎤',10);
+    [[x-16,y-70,'#ff6b8b',0],[x+14,y-82,'#ffd166',-.9],[x+2,y-60,'#7cc6ff',-1.7]].forEach(([fx,fy,c,dl])=>{let rays='';for(let n=0;n<10;n++){const a=n*Math.PI/5;rays+=`<line x1="${f1(fx+Math.cos(a)*3)}" y1="${f1(fy+Math.sin(a)*3)}" x2="${f1(fx+Math.cos(a)*12)}" y2="${f1(fy+Math.sin(a)*12)}" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/>`}
+      g+=`<g class="fw" style="animation-delay:${dl}s">${rays}<circle cx="${fx}" cy="${fy}" r="2" fill="#fff"/></g>`});return g},
+  bridge:(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="26" ry="12" fill="${C('#7a5a3c')}"/><ellipse cx="${x}" cy="${y-1}" rx="23" ry="10.5" fill="${C(SNOW?'#cfe9f5':'#57b9d6')}"/>`+
+    `<path d="M${x-24},${y+4} Q${x},${y-26} ${x+24},${y-8}" stroke="${C('#c58b5a')}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M${x-24},${y-4} Q${x},${y-34} ${x+24},${y-16}" stroke="${C('#8a5a3c')}" stroke-width="1.6" fill="none"/>`+
+    [-14,-5,4,13].map((dx,n)=>`<circle cx="${x+dx}" cy="${f1(y-15-(dx<0?8+dx*.3:8-dx*.35))}" r="2" fill="${C(['#ff6b8b','#ffd166','#ff6b8b','#c79bff'][n])}"/>`).join('')+garland([[x-24,y-4],[x,y-19],[x+24,y-16]],4,1),
+  balloon:(x,y)=>`<ellipse cx="${x}" cy="${y+1}" rx="10" ry="4" fill="#000" opacity=".12"/><g class="bob"><path d="M${x-6},${y-30} l-2,-12 M${x+6},${y-30} l2,-12" stroke="${C('#8a5a3c')}"/><rect x="${x-7}" y="${y-31}" width="14" height="10" rx="2" fill="${C('#c58b5a')}"/>`+
+    `<path d="M${x},${y-42} C${x-30},${y-50} ${x-24},${y-92} ${x},${y-92} C${x+24},${y-92} ${x+30},${y-50} ${x},${y-42}z" fill="${C('#ff6b8b')}"/><path d="M${x},${y-42} C${x-10},${y-55} ${x-10},${y-88} ${x},${y-92} C${x+10},${y-88} ${x+10},${y-55} ${x},${y-42}z" fill="${C('#ffd166')}"/><path d="M${x-26},${y-68} q26,8 52,0" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/></g>`,
+  observatory:(x,y)=>bld(x,y,{h:22,wall:'#e6e0f2',roof:'dome',rc:'#5b7bd6',door:true})+`<rect x="${x+2}" y="${y-44}" width="5" height="18" rx="2" fill="${C('#3d3650')}" transform="rotate(32 ${x+4} ${y-30})"/>`+emo(x-12,y-48,'✨',9),
 };
 function drawItem(it,cx,cy){return (DRAW[it.k]||DRAW.tree)(cx,cy,it)}
 function preview(k,extra){const it=Object.assign({id:'pv'+k,k},extra||{});const c=CK[k];const tall=Math.max(54,(c.top||40)+14);
@@ -401,7 +469,7 @@ function fitView(){const w=$('#mapw');if(!w)return;const B=bounds();const asp=w.
   let vw=B.x1-B.x0,vh=vw*asp;if(vh<B.y1-B.y0){vh=B.y1-B.y0;vw=vh/asp}
   view={cx:(B.x0+B.x1)/2,cy:(B.y0+B.y1)/2+6,w:vw}}
 function applyView(){const svg=$('#map'),w=$('#mapw');if(!svg||!view)return;const asp=w.clientHeight/Math.max(1,w.clientWidth);const h=view.w*asp;svg.setAttribute('viewBox',`${f1(view.cx-view.w/2)} ${f1(view.cy-h/2)} ${f1(view.w)} ${f1(h)}`)}
-function mapSVG(){const L=layout(),N=L.N;const h=now().getHours();NIGHT=qs.get('night')?qs.get('night')==='1':(h>=18||h<7);const m=now().getMonth();SNOW=qs.get('snow')?qs.get('snow')==='1':(m===11||m<=1);
+function mapSVG(){const L=layout(),N=L.N;const h=now().getHours();NIGHT=qs.get('night')?qs.get('night')==='1':(h>=18||h<7);const m=now().getMonth();FEST=qs.get('fest')?qs.get('fest')==='1':(m===11||(m===0&&now().getDate()<=14));SNOW=qs.get('snow')?qs.get('snow')==='1':(m===11||m<=1);
   let g=`<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffd66b" stop-opacity=".55"/><stop offset="1" stop-color="#ffd66b" stop-opacity="0"/></radialGradient></defs>`;
   // waves
   const B=bounds();const r=rnd('sea');for(let n=0;n<26;n++){const x=B.x0-200+r()*(B.x1-B.x0+400),y=B.y0-150+r()*(B.y1-B.y0+300);g+=`<path class="wave" style="animation-delay:-${(r()*6).toFixed(1)}s" d="M${f1(x)},${f1(y)} q6,-4 12,0 t12,0" stroke="#fff" stroke-opacity="${NIGHT?.12:.28}" stroke-width="2" fill="none"/>`}
@@ -472,17 +540,18 @@ function tap(cx,cy){const el=document.elementFromPoint(cx,cy);const pt=svgPoint(
     const g=el.closest('[data-id]');if(g&&me.items[g.dataset.id])return openItem(g.dataset.id)}
   if(!inside)return;const id=L.occ[i+','+j];if(id)return openItem(id);
   buzz();openShop(null,[i,j])}
-function placeUI(){const on=!!mode;$('#place').classList.toggle('on',on&&!!mode.tile);const h=$('#hint');h.classList.toggle('on',on);
+function placeUI(){const on=!!mode;const gch=$('#goal');if(gch)gch.style.display=on?'none':'flex';$('#place').classList.toggle('on',on&&!!mode.tile);const h=$('#hint');h.classList.toggle('on',on);
   if(on){const k=mode.t==='build'?mode.k:(me.items[mode.id]||{}).k;h.innerHTML=mode.tile?`Здесь? Можно нажать на другую клетку.`:`${CK[k].e} Нажми на свободную клетку для: <b>${esc(mode.t==='move'?(me.items[mode.id].name||CK[k].n):CK[k].n)}</b>`;
     const L=layout();const busy=mode.tile&&L.occ[mode.tile+'']&&L.occ[mode.tile[0]+','+mode.tile[1]]!==mode.id;$('#pok').disabled=!!busy||!mode.tile}}
 function confirmPlace(e){e&&e.stopPropagation();if(!mode||!mode.tile)return;const [i,j]=mode.tile;const L=layout();if(L.occ[i+','+j]&&L.occ[i+','+j]!==mode.id)return toast('Тут уже занято');
   if(mode.t==='move'){const it=me.items[mode.id];me.items[mode.id]=Object.assign({},it,{i,j,ts:Date.now()});mode=null;save();publish();buzz('medium');render();return toast('Переставили ✨')}
-  const k=mode.k;mode=null;build(k,i,j)}
-function build(k,i,j){const c=CK[k];const cost=costOf(c);
+  const k=mode.k,gk=mode.goal;mode=null;build(k,i,j,gk)}
+function build(k,i,j,goal){const c=CK[k];const cost=goal?{}:costOf(c);
+  if(goal&&live().some(it=>it.goal===goal))return toast('Это уже стоит в городе');
   if(c.once&&count(k))return toast('Это место уже есть в городе');
   if(!canPay(cost)){buzz('rigid');return toast('Не хватает ресурсов. Завтра будет новая посылка 🎁')}
   const lv0=level();pay(cost);const id=me.p+Math.random().toString(36).slice(2,9);const t=Date.now();
-  const it={id,k,i,j,by:me.p,t,ts:t};if(c.place){it.name=c.dn||'';if(c.dd)it.date=c.dd;if(c.dm)it.memo=c.dm;if(k==='place'){it.look='cafe';it.sign='📍'}}
+  const it={id,k,i,j,by:me.p,t,ts:t};if(goal)it.goal=goal;if(c.place){it.name=c.dn||'';if(c.dd)it.date=c.dd;if(c.dm)it.memo=c.dm;if(k==='place'){it.look='cafe';it.sign='📍'}}
   me.items[id]=it;const lv1=level();me.N=Math.max(me.N,SIZE(lv1));save();publish();buzz('medium');render();
   if(lv1>lv0)levelUp(lv1);else toast(`${c.e} ${c.n}: готово!`);
   if(c.place)setTimeout(()=>editPlace(id,true),lv1>lv0?1400:350)}
@@ -498,7 +567,7 @@ function render(){const app=$('#app');
   if(!$('#map')){app.innerHTML=header()+`<div class="res" id="res"></div>
    <div class="mapw" id="mapw"><svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg><div class="snow" id="snow"></div>
    <div class="zoom"><button id="zin" aria-label="Приблизить">+</button><button id="zout" aria-label="Отдалить">−</button><button id="pins" aria-label="Подписи мест" style="font-size:16px">📍</button></div>
-   <div class="hint" id="hint"></div>
+   <div class="hint" id="hint"></div><button class="goalchip" id="goal"></button>
    <div class="place" id="place"><button class="btn ghost" id="pno">Отмена</button><button class="btn" id="pok">Поставить сюда</button></div></div>
    <div class="bar" id="bar"></div>`;
     $('#menu').onclick=openMenu;bindMap();fitView();applyView()}
@@ -507,6 +576,7 @@ function render(){const app=$('#app');
   resBar();drawMap();status();placeUI();
   const t=today();const canClaim=!me.claims[t]||pendingGifts().length>0;const duo=me.claims[t]&&(mate.claims||{})[t]&&!me.claims[t].duo;const newNote=mate.note&&mate.note.t&&(mate.note.ts||0)>(me.seenNote||0);
   $('#bar').innerHTML=`<button class="${canClaim||duo?'main':''}" id="bGift"><b>🎁</b>Посылка${canClaim||duo?'<i class="dot"></i>':''}</button><button id="bBuild"><b>🔨</b>Строить</button><button id="bPlaces"><b>📍</b>Наши места</button><button id="bNotes"><b>💌</b>Записки${newNote?'<i class="dot"></i>':''}</button>`;
+  goalChip();
   $('#bGift').onclick=openGift;$('#bBuild').onclick=()=>openShop();$('#bPlaces').onclick=openPlaces;$('#bNotes').onclick=openNotes;
   if(!me.hello){me.hello=1;save();setTimeout(openHelp,400)}}
 function setupHTML(){return `<div class="top"><div class="t"><h1>Наш город</h1></div></div>
@@ -592,6 +662,35 @@ function openGift(){const t=today();const mine=me.claims[t],theirs=(mate.claims|
   const op=$('#open');if(op)op.onclick=()=>{$('#bx').classList.add('shake');buzz('medium');op.disabled=true;setTimeout(()=>{me.claims[t]={at:Date.now()};gain(P);save();publish();confetti(18,RK.map(k=>RES[k].e));resBar('h');openGift();render();$('#modal').classList.add('on')},650)};
   const du=$('#duo');if(du)du.onclick=()=>{me.claims[t]=Object.assign({},me.claims[t],{duo:1});gain(DUO);save();publish();confetti(24,['💞','💛','✨']);buzz('heavy');closeModal();toast('Бонус вдвоём у вас 💞')}}
 
+function curGoal(){return goalAt(weekIdx())}
+function goalChip(){const el=$('#goal');if(!el)return;const g=curGoal(),S=gState(g);const old=[];for(let n=0;n<g.idx;n++){const G=goalAt(n);const s2=gState(G);if(s2.done&&!s2.placed)old.push(G)}
+  el.style.display=mode?'none':'flex';el.classList.toggle('ready',(S.done&&!S.placed)||old.length>0);
+  el.innerHTML=(S.done&&!S.placed)||old.length?`🎉 Поставить: ${esc((S.done&&!S.placed?g:old[0]).n)}`:S.done?`${CK[g.k].e} ${esc(g.n)} ✓`:`${CK[g.k].e} Цель недели <i><b style="width:${Math.round(S.pct*100)}%"></b></i> ${Math.round(S.pct*100)}%`;
+  el.onclick=e=>{e.stopPropagation();openGoal()};el.onpointerdown=e=>e.stopPropagation()}
+function goalHTML(g,cur){const S=gState(g);const o=other();const mc=me.p===1?'#ffc857':'#ff6b8b',tc=me.p===1?'#ff6b8b':'#ffc857';const P=pool();
+  let h=`<div style="width:150px;margin:0 auto">${preview(g.k)}</div><h2 class="mh" style="text-align:center;margin-right:0">${CK[g.k].e} ${esc(g.n)}</h2><p class="p soft" style="text-align:center;font-size:14px">${esc(g.d)}${cur&&!S.done?` Осталось ${daysToMonday()} ${plural(daysToMonday(),'день','дня','дней')}.`:''}</p>`;
+  if(S.done){h+=S.placed?`<p class="p" style="text-align:center">Построено вдвоём 💞 Стоит в городе.</p>`:`<button class="btn rose" data-place="${g.key}" style="width:100%;margin-bottom:10px">🎉 Поставить на карту бесплатно</button>`;return h}
+  h+=`<div class="mates"><span><i style="background:${mc}"></i>${NAMES[me.p]}: ${gsum(S.mine)}</span><span><i style="background:${tc}"></i>${NAMES[o]}: ${gsum(S.theirs)}</span></div>`;
+  h+=RK.map(k=>{const need=g.need[k],a=S.mine[k]||0,b=S.theirs[k]||0,left=(gsum(g.need)-S.minEach-gsum(S.mine)>0)?Math.max(0,need-a-b):0;
+    return `<div class="gr"><span class="e">${RES[k].e}</span><div class="bar2"><div><b style="width:${Math.min(100,a/need*100)}%;background:${mc}"></b><b style="width:${Math.min(100,b/need*100)}%;background:${tc}"></b></div><span>${Math.min(need,a+b)} из ${need}</span></div>
+     <button data-gk="${g.key}" data-r="${k}" data-n="1" ${left&&P[k]>0?'':'disabled'}>+1</button><button data-gk="${g.key}" data-r="${k}" data-n="5" ${left&&P[k]>0?'':'disabled'}>+5</button></div>`}).join('');
+  const myLeft=Math.max(0,S.minEach-gsum(S.mine)),thLeft=Math.max(0,S.minEach-gsum(S.theirs));
+  h+=`<p class="p soft" style="font-size:14px">Строится только вдвоём: каждому нужно вложить хотя бы ${S.minEach}.${myLeft?` Тебе осталось ${myLeft}.`:''}${thLeft?` ${NAMES[o]===`Аня`?'Ане':'Максу'} осталось ${thLeft}.`:''}${S.full&&!S.done?' Всё собрано, ждём второго 💛':''}</p>`;
+  return h}
+function openGoal(){const g=curGoal();let h=goalHTML(g,true);
+  const past=[];for(let n=g.idx-1;n>=0;n--){const G=goalAt(n);const S=gState(G);if(!S.done||!S.placed)past.push(G)}
+  if(past.length)h+=`<h3 style="font-size:17px;margin:18px 0 8px">Прошлые цели, можно доделать</h3>`+past.map(G=>`<div class="pl" data-old="${G.idx}"><h3>${CK[G.k].e} ${esc(G.n)}</h3><div class="m">${gState(G).done?'готово, можно поставить':Math.round(gState(G).pct*100)+'% собрано'}</div></div>`).join('');
+  h+=`<p class="p soft" style="font-size:13px;margin-top:12px">Каждый понедельник новая цель. Недоделанные не пропадают.</p>`;
+  modal(`<span class="soft" style="font-size:13px;font-weight:800">ЦЕЛЬ НЕДЕЛИ</span>`+h);bindGoal(()=>openGoal());
+  $('#mc').querySelectorAll('[data-old]').forEach(b=>b.onclick=()=>{const G=goalAt(+b.dataset.old);const re=()=>{modal(goalHTML(G,false));bindGoal(re)};re()})}
+function bindGoal(again){
+  $('#mc').querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>{const key=b.dataset.gk,k=b.dataset.r;const G=goalAt(+key.slice(1));const S=gState(G);
+    const cap=gsum(G.need)-S.minEach-gsum(S.mine);if(cap<=0)return toast(`Ты вложил${me.p===2?'а':''} свою часть. Остальное за ${NAMES[other()]===`Аня`?'Аней':'Максом'} 💛`);
+    const add=Math.min(+b.dataset.n,Math.max(0,pool()[k]),G.need[k]-(S.tot[k]||0),cap);if(add<=0)return toast(pool()[k]<=0?'Не хватает: '+RES[k].n:'Этого уже хватает');
+    const was=S.done;me.gc[key]=me.gc[key]||{};me.gc[key][k]=(me.gc[key][k]||0)+add;save();publish();buzz();resBar(k);
+    if(gState(G).done&&!was){confetti(36,['🎉','✨','💞','⭐']);buzz('heavy');toast(`${G.n}: готово! Вы сделали это вдвоём 🎉`)}
+    const y=$('#mc').scrollTop;again();$('#mc').scrollTop=y;goalChip()});
+  $('#mc').querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{const G=goalAt(+b.dataset.place.slice(1));$('#modal').classList.remove('on');mode={t:'build',k:G.k,goal:G.key};drawMap();placeUI();goalChip()})}
 function openPlaces(){const L=layout();const pl=L.list.filter(it=>CK[it.k].place).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.t-b.t);
   modal(`<h2 class="mh">Наши места</h2><p class="p soft" style="font-size:14px">Карта всего, что с вами было. Нажми на место, чтобы найти его в городе.</p>
    ${pl.length?pl.map(it=>`<div class="pl" data-go="${it.id}"><h3>${CK[it.k].k==='place'?esc(it.sign||'📍'):CK[it.k].e} ${esc(it.name||CK[it.k].n)}</h3><div class="m">${it.date?fmtDate(it.date)+' · ':''}${it.by?NAMES[it.by]:''}</div>${it.memo?`<p>${esc(it.memo)}</p>`:''}</div>`).join(''):'<p class="p">Пока здесь пусто. Начните с офиса, где вы познакомились 💼</p>'}
@@ -634,6 +733,7 @@ function openHelp(){modal(`<h2 class="mh">Как играть</h2>
   <p class="p">🔨 «Строить» или нажми на пустую клетку. Нажми на постройку, чтобы переставить или убрать её.</p>
   <p class="p">📍 Самое главное: <b>Наши места</b>. Офис, где вы познакомились, кафе первого свидания, лавочка первого поцелуя, ваш дом и любые свои места с датой и подписью. Из них получается карта ваших мест.</p>
   <p class="p">🪚 Лесопилка и другие постройки во вкладке «Доход» делают посылки больше и раз в ${HARVEST_H} ч дают урожай.</p>
+  <p class="p">🏆 Каждую неделю есть общая цель: каток, ёлка на площади, сцена с салютом. Её строят только вдвоём, и каждый вкладывает свою часть. Кнопка цели внизу карты.</p>
   <p class="p">🎁 Другие игры тоже помогают: за загадки Домика, окошки календаря и дни с Пончиком в посылке появляются подарки.</p>
   <p class="p">✨ Чем уютнее город, тем он больше: растёт остров и открываются новые постройки. Пончик тоже тут гуляет, его можно погладить.</p>
   <p class="p soft" style="font-size:14px">Карту можно двигать пальцем и приближать двумя пальцами.</p>
