@@ -135,6 +135,9 @@ label{display:block;font-weight:800;margin:12px 0 6px;font-size:15px}
 #guest{position:absolute;left:3%;bottom:9%;width:30%;pointer-events:none;transform:scaleX(-1)}
 #guest svg{display:block;width:100%;height:auto;overflow:visible}
 .sbtn{font:800 14px Nunito,sans-serif;background:#2a1c3bdd;color:#ffe9a8;border:2px solid #ffc85788;border-radius:14px;min-height:42px;padding:0 12px;cursor:pointer;z-index:3}
+.snowf{position:absolute;z-index:4;width:54px;height:54px;margin:-27px 0 0 -27px;border:0;background:radial-gradient(circle,#ffffffcc 0 30%,#ffffff00 70%);font-size:34px;line-height:54px;padding:0;cursor:pointer;animation:snf 3.2s ease-in-out infinite;filter:drop-shadow(0 0 6px #bfe6ff)}
+@keyframes snf{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(8px,10px) rotate(30deg)}}
+.snowf.got{animation:pop .5s forwards;pointer-events:none}
 .nygift{position:absolute;left:4%;bottom:30%;font-size:38px;background:none;border:0;cursor:pointer;animation:bob 1.6s ease-in-out infinite;z-index:3}
 @keyframes bob{50%{transform:translateY(-6px) rotate(-4deg)}}
 .night{position:absolute;inset:0;background:#0a0620;opacity:.45;pointer-events:none;transition:opacity .8s}
@@ -240,6 +243,9 @@ radio:{n:'Радио',e:'📻',pr:40,d:'Играет тихую музыку'}};
 const GAMES={rally:{n:'Клубок вдвоём',e:'🧶',d:'Вживую: кидайте клубок друг другу · +1 ⭐ за поимку',live:1},laser:{n:'Лазерная точка',e:'🔴',d:'Поймай точку 6 раз · +4 ⭐'},catch:{n:'Поймай рыбку',e:'🐟',d:'Лови вкусное, не лови ботинки · до +15 ⭐'},memory:{n:'Мемори',e:'🃏',d:'Найди пары про вас · до +12 ⭐'},cups:{n:'Где Пончик?',e:'📦',d:'Следи за коробкой · до +12 ⭐'}};
 const DECAY={f:100/14,m:100/18,c:100/40}; // в час
 const WALLS={'':{n:'Сливовые',c:['#7a5a8e','#4a3560'],e:'🟣',pr:0},mint:{n:'Мятные',c:['#4f9a8c','#2c5a54'],e:'🟢',pr:25},peach:{n:'Персиковые',c:['#d98a74','#7a4a44'],e:'🍑',pr:25},sky:{n:'Небо',c:['#5a86c4','#2a3d66'],e:'☁️',pr:30},hearts:{n:'Сердечки',c:['#c25a86','#6a2f4e'],e:'💗',pr:35}};
+const winter=(t=Date.now())=>{const d=new Date(t);return d.getMonth()===11||d.getMonth()===0&&d.getDate()<=15};
+const SNOW_DAY=5;
+Object.assign(DECOR,{snowman:{n:'Снеговик',e:'⛄',pr:30,d:'Лепит себя сам за окном',win:1},fireplace:{n:'Камин',e:'🔥',pr:50,d:'Тёплый, с огоньком',win:1},stocking:{n:'Носочки для подарков',e:'🧦',pr:25,d:'Два носка: Макса и Ани',win:1}});
 const GUEST={n:'Ириска',pr:20,h:4};
 const WALK_H=2;
 const PLACES=[['Офис Progress Web','🏢','Нашёл ваш старый стол и посидел на нём. Говорят, тут всё и началось 💞'],['Кофейня','☕','Понюхал капучино. Не понял, но было уютно.'],['Парк','🌳','Гонялся за голубем. Голубь победил.'],['Каток','⛸️','Скользил на пузе. Вот такая вот хуйня, Анечка.'],['Ёлочный базар','🎄','Выбрал вам самую пушистую ёлку!'],['Набережная','🌊','Смотрел на воду и думал о рыбках.'],['Кино','🎬','Проспал весь фильм, но попкорн вкусный.'],['Крыша','🌙','Смотрел на звёзды. Одна похожа на сердечко.']];
@@ -254,9 +260,9 @@ const SEND={kiss:{e:'💋',t:'поцелуй'},hug:{e:'🤗',t:'обнимашк
 const EFFECT={walk:()=>({m:25,f:-10}),sleep:()=>({m:10}),litter:()=>({}),guest:()=>({m:20}),feed:k=>({f:FOODS[k]?FOODS[k].f:30,m:FOODS[k]?FOODS[k].m:0}),play:()=>({m:30,f:-5,c:-6}),wash:()=>({c:75,m:-4}),pet:()=>({m:8})};
 const LEVELS=[0,5,12,22,35,50,70,95,125,160,200,250];
 const WEAR={
-  h:[{id:'',n:'Без шапки',e:'🙂',lv:1},{id:'bow',n:'Бантик',e:'🎀',lv:1},{id:'santa',n:'Новогодняя',e:'🎅',lv:1},{id:'beanie',n:'Шапка Макса',e:'💚',lv:2},{id:'flower',n:'Веночек',e:'🌼',lv:3},{id:'crown',n:'Корона',e:'👑',lv:6}],
-  n:[{id:'',n:'Ничего',e:'🙂',lv:1},{id:'bell',n:'Колокольчик',e:'🔔',lv:1},{id:'scarf',n:'Шарфик',e:'🧣',lv:2},{id:'bowtie',n:'Бабочка',e:'🎩',lv:4},{id:'heart',n:'Сердечко',e:'💗',lv:5}],
-  b:[{id:'',n:'Без одёжки',e:'🙂',lv:1},{id:'sweat',n:'Свитшот Макса',e:'💚',lv:2},{id:'hoodie',n:'Кофта Ани',e:'🖤',lv:2},{id:'xmas',n:'Новогодний свитер',e:'🎄',lv:3},{id:'pj',n:'Пижамка',e:'🌙',lv:4}],
+  h:[{id:'',n:'Без шапки',e:'🙂',lv:1},{id:'bow',n:'Бантик',e:'🎀',lv:1},{id:'santa',n:'Новогодняя',e:'🎅',lv:1},{id:'beanie',n:'Шапка Макса',e:'💚',lv:2},{id:'flower',n:'Веночек',e:'🌼',lv:3},{id:'crown',n:'Корона',e:'👑',lv:6},{id:'snowf',n:'Снежинка',e:'❄️',lv:1,sn:5},{id:'deer',n:'Оленьи рожки',e:'🦌',lv:1,sn:12}],
+  n:[{id:'',n:'Ничего',e:'🙂',lv:1},{id:'bell',n:'Колокольчик',e:'🔔',lv:1},{id:'scarf',n:'Шарфик',e:'🧣',lv:2},{id:'bowtie',n:'Бабочка',e:'🎩',lv:4},{id:'heart',n:'Сердечко',e:'💗',lv:5},{id:'lights',n:'Гирлянда',e:'🎇',lv:1,sn:40}],
+  b:[{id:'',n:'Без одёжки',e:'🙂',lv:1},{id:'sweat',n:'Свитшот Макса',e:'💚',lv:2},{id:'hoodie',n:'Кофта Ани',e:'🖤',lv:2},{id:'xmas',n:'Новогодний свитер',e:'🎄',lv:3},{id:'pj',n:'Пижамка',e:'🌙',lv:4},{id:'elf',n:'Костюм эльфа',e:'🧝',lv:1,sn:25}],
   g:[{id:'',n:'Без очков',e:'🙂',lv:1},{id:'round',n:'Очки',e:'👓',lv:3},{id:'hearts',n:'Сердечки',e:'😍',lv:5},{id:'sun',n:'Солнечные',e:'😎',lv:7}]
 };
 const isM=p=>p!==2;
@@ -307,7 +313,7 @@ function world(){
   const cntAll={};ps.forEach(o=>{for(const k in (o.cnt||{}))cntAll[k]=(cntAll[k]||0)+o.cnt[k]});
   const usedAll={};ps.forEach(o=>{for(const k in (o.used||{}))usedAll[k]=(usedAll[k]||0)+o.used[k]});
   const fav=Object.entries(usedAll).sort((a,b)=>b[1]-a[1])[0];
-  const W8={pet:1/1.5,play:1,feed:.8,wash:2,walk:3,sleep:1.5};const tot=Object.values(cntAll).reduce((a,b)=>a+b,0);
+  const W8={pet:1/1.5,play:1,feed:.8,wash:2,walk:3,sleep:1.5};const tot=Object.keys(CHAR).reduce((a,k)=>a+(cntAll[k]||0),0);
   const ch=tot<10?null:Object.keys(CHAR).sort((a,b)=>(cntAll[b]||0)*W8[b]-(cntAll[a]||0)*W8[a])[0];
   // weekly
   const wk=weekKey(now),wg=WEEKLY[weekNo(now)%WEEKLY.length],wr=Object.keys(RARE)[weekNo(now)%4];
@@ -318,7 +324,7 @@ function world(){
   // walk
   const wl=ev.filter(e=>e.a==='walk').slice(-1)[0],walking=!!(wl&&now-wl.ts<WALK_H*H),walksToday=tev.filter(e=>e.a==='walk').length;
   const souv=new Set(ps.flatMap(o=>(o.souv||[]).map(x=>x.k)));
-  return{where,view,here:view===where,owner,roomDecor,rare,roomWall,stage,cnt:cntAll,fav:fav?fav[0]:null,ch,weekly:{key:wk,g:wg,v:Math.min(wv,wg.goal),done:wv>=wg.goal,reward:wr},walk:wl,walking,walksToday,souv,litter,asleep,isNight,guest,album,walls,wallp,wallet,pantry,decor,tasks,tasksDone:tasks.every(t=>t[1]>=t[2]),s,ev,xp,born:isFinite(born)?born:now,last,streak,todayBy,wear,pname,lvl,next:LEVELS[lvl]};
+  return{snow:cntAll.snow||0,where,view,here:view===where,owner,roomDecor,rare,roomWall,stage,cnt:cntAll,fav:fav?fav[0]:null,ch,weekly:{key:wk,g:wg,v:Math.min(wv,wg.goal),done:wv>=wg.goal,reward:wr},walk:wl,walking,walksToday,souv,litter,asleep,isNight,guest,album,walls,wallp,wallet,pantry,decor,tasks,tasksDone:tasks.every(t=>t[1]>=t[2]),s,ev,xp,born:isFinite(born)?born:now,last,streak,todayBy,wear,pname,lvl,next:LEVELS[lvl]};
 }
 let viewRoom=+(LS.get('pet-view')||0);
 let W=world();
@@ -359,6 +365,9 @@ const WEAR_SVG={
   heart:`<g><path d="M70 128 Q100 140 130 128" stroke="#ffc857" stroke-width="2.5" fill="none"/><path d="M100 150 C88 140 90 130 100 136 C110 130 112 140 100 150 Z" fill="#ff6b8b" stroke="#d9466a" stroke-width="1.5"/></g>`,
   round:`<g fill="none" stroke="#3a2a20" stroke-width="3.5"><circle cx="80" cy="92" r="14"/><circle cx="120" cy="92" r="14"/><path d="M94 92 h12 M66 90 l-12 -4 M134 90 l12 -4"/></g>`,
   hearts:`<g stroke="#b8264a" stroke-width="2.5"><path d="M80 106 C60 92 66 76 80 86 C94 76 100 92 80 106 Z" fill="#ff6b8bdd"/><path d="M120 106 C100 92 106 76 120 86 C134 76 140 92 120 106 Z" fill="#ff6b8bdd"/><path d="M96 90 h8" fill="none"/></g>`,
+  snowf:`<g transform="translate(134 44)" stroke="#e9f7ff" stroke-width="3.5" stroke-linecap="round"><path d="M0 -15 V15 M-13 -7.5 L13 7.5 M-13 7.5 L13 -7.5 M-4 -12 L0 -8 L4 -12 M-4 12 L0 8 L4 12" fill="none"/><circle r="4" fill="#8fd3ff" stroke="#fff" stroke-width="1.5"/></g>`,
+  deer:`<g stroke="#8a5a34" stroke-width="6" stroke-linecap="round" fill="none"><path d="M70 50 Q62 28 52 12 M62 32 L48 30 M58 22 L66 10"/><path d="M130 50 Q138 28 148 12 M138 32 L152 30 M142 22 L134 10"/><circle cx="68" cy="52" r="0" /></g><g fill="#c98a5a"><ellipse cx="72" cy="52" rx="7" ry="5"/><ellipse cx="128" cy="52" rx="7" ry="5"/></g>`,
+  lights:`<g><path d="M62 126 Q100 148 138 126" stroke="#2f5a3a" stroke-width="3" fill="none"/>${[[68,131,'#ffc857'],[80,138,'#ff6b8b'],[93,142,'#7ed6b2'],[107,142,'#8fd3ff'],[120,138,'#ffc857'],[132,131,'#ff6b8b']].map(([x,y,c],i)=>`<ellipse cx="${x}" cy="${y+5}" rx="4" ry="6" fill="${c}"><animate attributeName="opacity" values="1;.35;1" dur="${1+i%3*.4}s" repeatCount="indefinite"/></ellipse>`).join('')}</g>`,
   sun:`<g><path d="M62 84 H96 Q98 104 80 104 Q62 104 62 84 Z M104 84 H138 Q138 104 120 104 Q102 104 104 84 Z" fill="#1d1630"/><path d="M96 86 h8 M62 84 l-8 -2 M138 84 l8 -2" stroke="#1d1630" stroke-width="3.5"/><path d="M68 88 l8 0" stroke="#fff" stroke-width="2.5" opacity=".6"/></g>`
 };
 const BODY=(c,extra)=>`<g><path d="M52 150 Q52 124 100 124 Q148 124 148 150 Q150 176 120 180 L80 180 Q50 176 52 150Z" fill="${c}"/><path d="M52 150 Q44 164 60 172 M148 150 Q156 164 140 172" stroke="${c}" stroke-width="10" stroke-linecap="round" fill="none"/>${extra||''}</g>`;
@@ -366,6 +375,7 @@ const BODY_SVG={
   sweat:BODY('#4caf6e','<path d="M80 126 Q100 138 120 126" stroke="#3b9159" stroke-width="5" fill="none"/><path d="M58 172 h18 M124 172 h18" stroke="#3b9159" stroke-width="4"/>'),
   hoodie:BODY('#2b2b33','<path d="M70 128 Q100 146 130 128" stroke="#3d3d48" stroke-width="9" fill="none"/><path d="M92 136 v18 M108 136 v18" stroke="#eee" stroke-width="2.5" stroke-linecap="round"/><rect x="82" y="158" width="36" height="14" rx="6" fill="#3d3d48"/>'),
   xmas:BODY('#d8344a','<path d="M56 146 l8 -8 8 8 8 -8 8 8 8 -8 8 8 8 -8 8 8 8 -8 8 8 8 -8 8 8" stroke="#fff" stroke-width="3.5" fill="none"/><circle cx="100" cy="162" r="5" fill="#fff"/><circle cx="84" cy="166" r="3" fill="#7ed6b2"/><circle cx="116" cy="166" r="3" fill="#ffc857"/>'),
+  elf:BODY('#3a9a5c','<path d="M60 130 l10 10 10 -10 10 10 10 -10 10 10 10 -10 10 10 10 -10 10 10" stroke="#d8344a" stroke-width="5" fill="none" stroke-linejoin="round"/><rect x="54" y="160" width="92" height="9" fill="#2a2430"/><rect x="92" y="157" width="16" height="15" rx="2" fill="none" stroke="#ffc857" stroke-width="3"/><circle cx="100" cy="148" r="3" fill="#ffc857"/>'),
   pj:BODY('#8fb5ff','<circle cx="76" cy="146" r="3" fill="#fff"/><circle cx="118" cy="140" r="3" fill="#fff"/><circle cx="96" cy="164" r="3" fill="#fff"/><path d="M128 160 a6 6 0 1 0 6 -8 a5 5 0 1 1 -6 8" fill="#ffe9a8"/>')
 };
 const STAGE_T=[['translate(100 192) scale(.8) translate(-100 -192)','translate(100 140) scale(1.07) translate(-100 -126)'],['',''],['translate(100 192) scale(1.1) translate(-100 -192)','translate(100 131) scale(.95) translate(-100 -138)']];
@@ -426,7 +436,7 @@ const PHOTO='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/6xaJSlACEQAAAAEA
 function roomSVG(){const D=W.roomDecor||new Set(),OW=W.view;
   const h=new Date().getHours()+new Date().getMinutes()/60,night=h<7||h>=20,dusk=!night&&(h<9||h>=17);
   const sky=night?['#0f1638','#2a2a5e']:dusk?['#ff9a6b','#ffd29a']:['#6cc4ff','#c9ecff'];
-  const dec=new Date().getMonth()===11||new Date().getMonth()===0&&new Date().getDate()<15;
+  const dec=winter();
   const stars=night?[[70,42],[110,30],[150,56],[95,70],[132,84]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#fff"/>`).join('')+'<circle cx="150" cy="40" r="11" fill="#fff4c9"/><circle cx="155" cy="36" r="10" fill="'+sky[0]+'"/>':'<circle cx="150" cy="44" r="13" fill="#fff3b0"/>';
   const snow=dec?Array.from({length:14},(_,i)=>`<circle cx="${52+(i*37)%118}" cy="${24+(i*53)%84}" r="${1.5+i%3*.6}" fill="#fff" opacity=".9"/>`).join(''):'';
   const fill=bowl?`<ellipse cx="318" cy="318" rx="24" ry="5" fill="${bowl}"/>`:'';
@@ -437,7 +447,7 @@ function roomSVG(){const D=W.roomDecor||new Set(),OW=W.view;
   <rect y="262" width="400" height="106" fill="${night?'#3b2a2a':'#8a5a40'}"/>
   ${Array.from({length:6},(_,i)=>`<path d="M0 ${276+i*18} H400" stroke="#0002" stroke-width="2"/>`).join('')}
   <rect y="256" width="400" height="10" fill="${night?'#2c1f2e':'#6a4230'}"/>
-  <g><rect x="40" y="18" width="140" height="112" rx="10" fill="#f3e1c7"/><rect x="48" y="26" width="124" height="96" rx="6" fill="url(#sk)"/>${stars}${snow}
+  <g><rect x="40" y="18" width="140" height="112" rx="10" fill="#f3e1c7"/><rect x="48" y="26" width="124" height="96" rx="6" fill="url(#sk)"/>${stars}${snow}${D.has('snowman')?`<g transform="translate(146 88)"><ellipse cx="0" cy="30" rx="26" ry="6" fill="#fff"/><circle cx="0" cy="20" r="11" fill="#fff"/><circle cx="0" cy="4" r="8" fill="#fff"/><circle cx="-3" cy="2" r="1.3" fill="#333"/><circle cx="3" cy="2" r="1.3" fill="#333"/><path d="M0 5 l7 2 -7 1z" fill="#ff8a3a"/><path d="M-8 10 h16" stroke="#e8384f" stroke-width="3"/><rect x="-6" y="-10" width="12" height="8" fill="#333"/><rect x="-9" y="-3" width="18" height="2.5" fill="#333"/></g>`:''}
    <path d="M110 26 V122 M48 74 H172" stroke="#f3e1c7" stroke-width="6"/><rect x="34" y="128" width="152" height="10" rx="5" fill="#e6cfae"/>
    <path d="M40 18 Q60 70 44 132 L30 132 L30 14 Z M180 18 Q160 70 176 132 L190 132 L190 14 Z" fill="#ff8fab" opacity=".85"/></g>
   ${D.has('photo')?`<g transform="rotate(3 287 70)"><rect x="244" y="28" width="86" height="84" rx="6" fill="#f3e1c7"/><image href="${PHOTO}" xlink:href="${PHOTO}" x="250" y="34" width="74" height="72" preserveAspectRatio="xMidYMid slice"/></g>`:`<g><rect x="252" y="40" width="70" height="56" rx="6" fill="#f3e1c7"/><rect x="258" y="46" width="58" height="44" rx="3" fill="#ffd1dc"/>
@@ -453,6 +463,8 @@ function roomSVG(){const D=W.roomDecor||new Set(),OW=W.view;
   ${D.has('tank')?`<g transform="translate(40 86) scale(.82)"><rect x="0" y="0" width="70" height="44" rx="6" fill="#8fd3ffaa" stroke="#e6f6ff" stroke-width="3"/><rect x="0" y="34" width="70" height="10" fill="#e9c98a"/><text x="22" y="26" font-size="16">🐠<animate attributeName="x" values="10;40;10" dur="6s" repeatCount="indefinite"/></text></g>`:''}
   ${D.has('bed')?`<ellipse cx="58" cy="338" rx="40" ry="14" fill="#9a7bc0"/><ellipse cx="58" cy="334" rx="30" ry="9" fill="#c7b0e6"/>`:''}
   ${D.has('yarn')?`<g transform="translate(118 352)"><circle r="12" fill="#ff6b8b"/><path d="M-9 -6 Q0 4 9 -7 M-11 2 Q0 10 11 1 M-4 -11 Q2 0 -2 11" stroke="#d9466a" stroke-width="2" fill="none"/><path d="M12 4 Q30 10 40 2" stroke="#ff6b8b" stroke-width="2" fill="none"/></g>`:''}
+  ${D.has('fireplace')?`<g transform="translate(238 188) scale(.8)"><rect x="0" y="0" width="92" height="84" rx="4" fill="#b5654a"/><path d="M0 14 H92 M0 30 H92 M0 46 H92 M0 62 H92 M24 0 V14 M60 0 V14 M40 14 V30 M14 30 V46 M70 30 V46 M40 46 V62 M24 62 V84 M64 62 V84" stroke="#8f4a36" stroke-width="2"/><rect x="-8" y="-8" width="108" height="12" rx="3" fill="#e6cfae"/><path d="M18 84 V44 Q46 22 74 44 V84 Z" fill="#2a1a1a"/><g><path d="M30 82 Q28 64 40 56 Q38 68 46 64 Q48 50 56 46 Q54 60 62 66 Q66 74 62 82 Z" fill="#ff8a3a"><animate attributeName="d" values="M30 82 Q28 64 40 56 Q38 68 46 64 Q48 50 56 46 Q54 60 62 66 Q66 74 62 82 Z;M30 82 Q30 60 42 54 Q40 66 47 60 Q50 48 54 44 Q56 58 62 62 Q66 72 62 82 Z;M30 82 Q28 64 40 56 Q38 68 46 64 Q48 50 56 46 Q54 60 62 66 Q66 74 62 82 Z" dur="1.2s" repeatCount="indefinite"/></path><path d="M38 82 Q38 70 46 66 Q48 74 54 70 Q58 76 54 82 Z" fill="#ffd25a"/></g><rect x="26" y="80" width="40" height="5" rx="2" fill="#6a4230"/></g>`+(night?'<circle cx="275" cy="236" r="70" fill="url(#lamp)"/>':''):''}
+  ${D.has('stocking')?`<g transform="translate(${D.has('fireplace')?250:206} ${D.has('fireplace')?182:150})">${D.has('fireplace')?'':'<path d="M-6 0 H70" stroke="#6a4230" stroke-width="3"/>'}${[[0,'#e8384f','М'],[D.has('fireplace')?34:40,'#4caf6e','А']].map(([x,c,l])=>`<g transform="translate(${x} 0)"><rect x="2" y="2" width="20" height="8" rx="2" fill="#fff"/><path d="M4 10 H20 V28 Q20 36 12 36 H0 Q-6 36 -6 30 Q-6 26 0 26 H4 Z" fill="${c}"/><text x="12" y="24" font-size="9" text-anchor="middle" fill="#fff" font-weight="800">${l}</text></g>`).join('')}</g>`:''}
   ${night?`<circle cx="${D.has('tower')?376:352}" cy="180" r="90" fill="url(#lamp)"/>`:''}
   <g transform="translate(${D.has('tower')?24:0} 0)"><rect x="346" y="150" width="12" height="110" fill="#5b3f2c"/><path d="M326 150 L378 150 L366 118 L338 118 Z" fill="${night?'#ffd98a':'#ffc857'}"/><ellipse cx="352" cy="262" rx="22" ry="5" fill="#5b3f2c"/></g>
   ${dec?`<g transform="translate(18 150)"><path d="M30 0 L60 40 L46 40 L68 72 L50 72 L72 106 L-12 106 L10 72 L-8 72 L14 40 L0 40 Z" fill="#2f8a57"/><rect x="24" y="106" width="12" height="12" fill="#6a4230"/>${[[30,28,'#ffc857'],[18,56,'#ff6b8b'],[44,62,'#7ed6b2'],[10,92,'#ffc857'],[36,88,'#ff6b8b'],[56,96,'#8fd3ff']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="4" fill="${c}"/>`).join('')}<path d="M30 -10 l3 7 7 0 -6 5 2 7 -6 -4 -6 4 2 -7 -6 -5 7 0 Z" fill="#ffc857"/></g>`:''}
@@ -489,7 +501,7 @@ function render(){
   document.querySelectorAll('.act').forEach(b=>b.classList.toggle('want',{feed:s.f<35,games:s.m<35,wash:s.c<35}[b.dataset.a]||false));
   const both=W.todayBy.length===2;
   const ageD=Math.floor((Date.now()-W.born)/864e5)+1,togD=Math.floor((Date.now()-MET)/864e5);
-  $('#info').innerHTML=`<span class="chip">🔥 <b>${W.streak}</b> ${plural(W.streak,'день','дня','дней')} подряд</span><span class="chip">❤️ <b>${W.xp}</b>${W.next?` / ${W.next}`:''}</span><span class="chip">Сегодня: ${[1,2].map(p=>`${esc(nameOf(p))} ${W.todayBy.includes(p)?'✅':'⏳'}`).join(' · ')}</span>${both?'<span class="chip" style="color:#ff8fab">Оба заходили, котик счастлив 💞</span>':''}<span class="chip">Вы вместе <b>${togD}</b> ${plural(togD,'день','дня','дней')}</span><span class="chip">${esc(W.pname)} с вами <b>${ageD}</b> ${plural(ageD,'день','дня','дней')}</span>`;
+  $('#info').innerHTML=`${winter()?`<span class="chip">${nyChip()}</span><span class="chip">❄️ <b>${W.snow}</b> ${plural(W.snow,'снежинка','снежинки','снежинок')}</span>`:''}<span class="chip">🔥 <b>${W.streak}</b> ${plural(W.streak,'день','дня','дней')} подряд</span><span class="chip">❤️ <b>${W.xp}</b>${W.next?` / ${W.next}`:''}</span><span class="chip">Сегодня: ${[1,2].map(p=>`${esc(nameOf(p))} ${W.todayBy.includes(p)?'✅':'⏳'}`).join(' · ')}</span>${both?'<span class="chip" style="color:#ff8fab">Оба заходили, котик счастлив 💞</span>':''}<span class="chip">Вы вместе <b>${togD}</b> ${plural(togD,'день','дня','дней')}</span><span class="chip">${esc(W.pname)} с вами <b>${ageD}</b> ${plural(ageD,'день','дня','дней')}</span>`;
   // notes
   const mn=mate&&mate.note&&mate.note.t?mate.note:null;
   $('#notes').innerHTML=(mn?`<div class="note ${mn.ts>me.seenNote?'new':''}"><small>${esc(W.pname)} принёс записку от ${esc(gen(mate.p))} · ${when(mn.ts)}</small><p>${esc(mn.t)}</p></div>`:'')+
@@ -656,7 +668,7 @@ let shopTab='food';
 function openShop(){
   const body=shopTab==='walls'?Object.entries(WALLS).map(([k,w])=>{const has=k===''||me.walls.includes(k),on=(me.wallp||{}).v===k;return `<button class="item ${has?'has':W.wallet<w.pr?'poor':''}" data-wall="${k}"><span style="display:block;height:44px;border-radius:10px;margin-bottom:4px;background:${w.c[0]}"></span>${w.e} ${w.n}<small>${on?'сейчас висят':has?'нажми, чтобы поклеить':''}</small><b class="pr">${on?'✓':has?'есть':w.pr+' ⭐'}</b></button>`}).join('')
     :shopTab==='food'?Object.entries(FOODS).map(([k,f])=>`<button class="item ${W.wallet<f.pr?'poor':''}" data-buy="food" data-k="${k}"><span>${f.e}</span>${f.n}<small>+${f.f} сытости${f.m?`, +${f.m} игры`:''} · есть ${W.pantry[k]}</small><b class="pr">${f.pr} ⭐</b></button>`).join('')
-    :Object.entries(DECOR).map(([k,d])=>{const has=me.decor.includes(k);return `<button class="item ${has?'has':W.wallet<d.pr?'poor':''}" data-buy="decor" data-k="${k}"><span>${d.e}</span>${d.n}<small>${d.d}</small><b class="pr">${has?'уже есть':d.pr+' ⭐'}</b></button>`}).join('')+`<button class="item ${W.guest?'has':W.wallet<GUEST.pr?'poor':''}" data-a="guest"><span>🐈</span>Позвать Ириску<small>Подружка в гости на ${GUEST.h} часа</small><b class="pr">${W.guest?'в гостях':GUEST.pr+' ⭐'}</b></button>`;
+    :Object.entries(DECOR).filter(([k,d])=>!d.win||winter()||me.decor.includes(k)).sort((a,b)=>(b[1].win||0)-(a[1].win||0)).map(([k,d])=>{const has=me.decor.includes(k);return `<button class="item ${has?'has':W.wallet<d.pr?'poor':''}" data-buy="decor" data-k="${k}"><span>${d.e}</span>${d.n}${d.win?' <i style="font-style:normal;font-size:11px;color:#8fd3ff">зима</i>':''}<small>${d.d}</small><b class="pr">${has?'уже есть':d.pr+' ⭐'}</b></button>`}).join('')+`<button class="item ${W.guest?'has':W.wallet<GUEST.pr?'poor':''}" data-a="guest"><span>🐈</span>Позвать Ириску<small>Подружка в гости на ${GUEST.h} часа</small><b class="pr">${W.guest?'в гостях':GUEST.pr+' ⭐'}</b></button>`;
   modal(`<h2>Магазин</h2><p class="muted">У вас ⭐ ${W.wallet}. Монетки общие. Вещи и обои ставятся в твою комнату${W.where!==me.p?', а котик сейчас в гостях у '+esc(gen(W.where)):''}.</p><div class="tabs"><button class="${shopTab==='food'?'on':''}" data-tab="food">Еда</button><button class="${shopTab==='decor'?'on':''}" data-tab="decor">Комната</button><button class="${shopTab==='walls'?'on':''}" data-tab="walls">Обои</button></div><div class="shop">${body}</div>`);
 }
 
@@ -705,10 +717,11 @@ $('#mstop').onclick=()=>{if(mode==='rally'){live({t:'stop'});return endRally('Х
 function openWear(){
   const w=W.wear||{};
   const dec=new Date().getMonth()===11;
-  modal(`<h2>Наряды</h2><p class="muted">Новые вещи открываются с уровнем. Уровень растёт от любой заботы, ваши сердечки складываются. Сейчас ❤️ ${W.xp}, уровень ${W.lvl}.</p><div class="prev">${catSVG()}</div>`+
-  [['h','Голова'],['b','Одёжка'],['n','Шея'],['g','Глаза']].map(([g,t])=>`<div class="wgrp"><h3>${t}</h3><div class="wear">${WEAR[g].map(o=>{const lock=W.lvl<o.lv&&!(o.id==='santa'&&dec);return `<button class="wi ${(w[g]||'')===o.id?'on':''} ${lock?'lock':''}" data-wg="${g}" data-wi="${o.id}" data-lv="${lock?o.lv:0}"><span>${lock?'🔒':o.e}</span>${o.n}${lock?`<br><small>ур. ${o.lv}</small>`:''}</button>`}).join('')}</div></div>`).join(''));
+  modal(`<h2>Наряды</h2><p class="muted">Новые вещи открываются с уровнем. Уровень растёт от любой заботы, ваши сердечки складываются. Сейчас ❤️ ${W.xp}, уровень ${W.lvl}.${winter()||W.snow?` Зимние наряды открываются за снежинки, которые вы ловите в комнате: у вас ❄️ ${W.snow}.`:''}</p><div class="prev">${catSVG()}</div>`+
+  [['h','Голова'],['b','Одёжка'],['n','Шея'],['g','Глаза']].map(([g,t])=>`<div class="wgrp"><h3>${t}</h3><div class="wear">${WEAR[g].map(o=>{const sl=o.sn&&W.snow<o.sn,lock=sl||W.lvl<o.lv&&!(o.id==='santa'&&dec);return `<button class="wi ${(w[g]||'')===o.id?'on':''} ${lock?'lock':''}" data-wg="${g}" data-wi="${o.id}" data-lv="${lock&&!sl?o.lv:0}" data-sn="${sl?o.sn:0}"><span>${lock?'🔒':o.e}</span>${o.n}${sl?`<br><small>❄️ ${W.snow}/${o.sn}</small>`:lock?`<br><small>ур. ${o.lv}</small>`:''}</button>`}).join('')}</div></div>`).join(''));
 }
-function putOn(g,id,lv){
+function putOn(g,id,lv,sn){
+  if(+sn)return toast(`Нужно ❄️ ${sn}, у вас ${W.snow}. Ловите снежинки в комнате!`);
   if(+lv)return toast(`Откроется на ${lv} уровне`);
   const w=Object.assign({h:'',n:'',g:'',b:''},W.wear||{});w[g]=id;w.ts=Date.now();me.wear=w;setTimeout(()=>moment('wear1','Первая обновка','🎀'),300);save();publish();W=world();render();openWear();buzz('light');
 }
@@ -745,10 +758,10 @@ document.addEventListener('click',e=>{
     <button class="btn ghost" data-a="setup">Игрок, имя и код комнаты</button>
     <button class="btn ghost" data-a="rename">Переименовать котика</button>
     <button class="btn ghost" data-a="invite">Позвать ${me.p===2?'Макса':'Аню'}</button>
-    <button class="btn ghost" data-a="house">🏠 Домик Пончика</button><button class="btn ghost" data-a="advent">🎄 Адвент-календарь</button><button class="btn ghost" data-a="city">🏙️ Наш город</button><p class="muted" style="text-align:center;margin:12px 0 0">версия 9</p>`);
+    <button class="btn ghost" data-a="house">🏠 Домик Пончика</button><button class="btn ghost" data-a="advent">🎄 Адвент-календарь</button><button class="btn ghost" data-a="city">🏙️ Наш город</button><p class="muted" style="text-align:center;margin:12px 0 0">версия 10</p>`);
   const a=b.dataset.a;
   if(b.dataset.food)return feed(b.dataset.food);
-  if(b.dataset.wg)return putOn(b.dataset.wg,b.dataset.wi,b.dataset.lv);
+  if(b.dataset.wg)return putOn(b.dataset.wg,b.dataset.wi,b.dataset.lv,b.dataset.sn);
   if(b.dataset.pick){const nm=$('#nm').value.trim(),rc=$('#rc').value.trim().toLowerCase();
     if(!rc){$('#rc').focus();return toast('Нужен код комнаты, одинаковый у вас обоих')}
     const ch=rc!==me.code||+b.dataset.pick!==me.p;me.p=+b.dataset.pick;me.name=nm||(me.p===1?'Макс':'Аня');me.code=rc;save();closeModal();
@@ -888,6 +901,30 @@ function showSend(o){me.seenSend=o.send.ts;save();const k=SEND[o.send.k];if(!k)r
   for(let i=0;i<10;i++)setTimeout(()=>{const e=document.createElement('div');e.className='fx';e.textContent=k.e;e.style.cssText=`position:fixed;left:${10+Math.random()*80}%;top:${30+Math.random()*50}%;z-index:41`;document.body.appendChild(e);setTimeout(()=>e.remove(),1500)},i*120)}
 
 /* ---------- album ---------- */
+/* ---------- winter: snowflakes ---------- */
+function nyChip(){const d=new Date(),y=d.getMonth()===11?d.getFullYear()+1:d.getFullYear(),n=Math.ceil((new Date(y,0,1)-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+  return d.getMonth()===0?(d.getDate()<=2?'🎆 С Новым годом!':'🎄 Новогодние каникулы'):n===1?'🎄 Сегодня Новый год!':`🎄 До Нового года <b>${n}</b> ${plural(n,'день','дня','дней')}`}
+let nextSnow=Date.now()+5000;
+const snowToday=()=>{const s=LS.get('pet-snowd')||{};return s.d===dkey(Date.now())?s.n:0};
+function snowTick(){
+  if(!winter()||!me.p||mode||W.walking||!W.here||document.visibilityState!=='visible'||$('#modal').classList.contains('on')||$('.snowf')||Date.now()<nextSnow||snowToday()>=SNOW_DAY)return;
+  const b=document.createElement('button');b.className='snowf';b.textContent='❄️';b.setAttribute('aria-label','Снежинка');
+  b.style.left=(10+Math.random()*78)+'%';b.style.top=(12+Math.random()*42)+'%';
+  b.onclick=e=>{e.stopPropagation();catchSnow(b)};$('#scene').appendChild(b);
+  setTimeout(()=>{if(b.isConnected&&!b.classList.contains('got')){b.remove();nextSnow=Date.now()+20e3}},45e3);
+}
+function catchSnow(b){
+  b.classList.add('got');setTimeout(()=>b.remove(),500);
+  const before=W.snow,n=snowToday()+1;LS.set('pet-snowd',{d:dkey(Date.now()),n});
+  me.cnt.snow=(me.cnt.snow||0)+1;me.lastTs=Date.now();nextSnow=Date.now()+60e3+Math.random()*60e3;buzz('light');
+  const r=b.getBoundingClientRect();fx('❄️',r.left+r.width/2,r.top);
+  earn(1,`❄️ ${n}/${SNOW_DAY} на сегодня`);
+  const all=Object.values(WEAR).flat().filter(o=>o.sn&&before<o.sn&&W.snow>=o.sn);
+  all.forEach(o=>{setTimeout(()=>toast(`❄️ Открылся зимний наряд: ${o.e} ${o.n}!`,3200),1400);moment('snow-'+o.id,`Наловили снежинок на «${o.n}»`,o.e)});
+  if(n>=SNOW_DAY)setTimeout(()=>say('Все снежинки на сегодня пойманы! Завтра будут новые ❄️',3200),900);
+  else say(['Холодненькая! ❄️','Ещё, ещё! 😺','Снег пошёл!','Лови следующую!'][Math.random()*4|0]);
+}
+setInterval(snowTick,4000);
 function moment(id,t,e){if(W.album.some(m=>m.id===id)||me.album.some(m=>m.id===id))return;me.album.push({id,t,e,ts:Date.now(),w:Object.assign({},W.wear||{})});save();publish();W=world();setTimeout(()=>toast(`📸 Новый момент в альбоме: ${t}`,3200),900)}
 function checkMoments(){W=world();
   if(!W.ev.length&&!me.born)return;
