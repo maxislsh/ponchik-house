@@ -33,6 +33,19 @@ h2{font-size:21px;margin-bottom:10px}
 #catbox.jump{animation:jump .45s ease-out}
 @keyframes jump{40%{transform:translate(-50%,-18%) scale(1.04,.96)}}
 #catbox.wiggle{animation:wig .5s}
+#catbox.t-paw{animation:tpaw 1.1s ease-in-out}@keyframes tpaw{30%,70%{transform:translateX(-50%) translateY(-4%) rotate(-9deg)}}
+#catbox.t-spin{animation:tspin 1s ease-in-out}@keyframes tspin{100%{transform:translateX(-50%) rotateY(360deg)}}
+#catbox.t-roll{animation:troll 1.1s ease-in-out}@keyframes troll{50%{transform:translate(-50%,-14%) rotate(180deg)}100%{transform:translateX(-50%) rotate(360deg)}}
+#catbox.t-jump{animation:tjmp .9s ease-out}@keyframes tjmp{45%{transform:translate(-50%,-48%) scale(.94,1.06)}80%{transform:translate(-50%,0) scale(1.06,.94)}}
+.treat{position:absolute;right:12px;bottom:70px;z-index:6;display:none;font:800 18px Nunito,sans-serif;background:var(--gold);color:#2a1c3b;border:0;border-radius:18px;min-height:60px;padding:0 18px;cursor:pointer;box-shadow:0 8px 20px -8px #000}
+.treat.on{display:block}.treat:active{transform:scale(.95)}
+.sbt{position:absolute;top:6%;font-size:46px;transform:translateX(-50%);z-index:5;pointer-events:none;line-height:1}
+.sbb{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#cfe9ff);box-shadow:0 2px 6px #0005;z-index:5;pointer-events:none;transition:left .45s ease-out,top .45s ease-out,transform .45s}
+.sbsplash{position:absolute;z-index:7;pointer-events:none;font-size:90px;opacity:.95;animation:sbs 1.1s ease-out forwards}@keyframes sbs{0%{transform:scale(.3)}30%{transform:scale(1.1)}100%{transform:scale(1.2);opacity:0}}
+.trk{display:flex;align-items:center;gap:10px;background:var(--bg2);border-radius:16px;padding:10px 12px;margin:8px 0}
+.trk>span{font-size:30px}.trk div{flex:1;min-width:0;font-weight:800}.trk small{display:block;color:var(--soft);font-weight:700}
+.trk .wkbar{margin:6px 0 0}.trk button{font:800 14px Nunito,sans-serif;border:0;border-radius:12px;min-height:40px;padding:0 12px;background:var(--gold);color:#2a1c3b;cursor:pointer;flex:none}
+.trk button.gh{background:#ffffff1a;color:#fff}
 @keyframes wig{25%{transform:translateX(-50%) rotate(-4deg)}75%{transform:translateX(-50%) rotate(4deg)}}
 .tail{transform-origin:150px 158px;animation:tail 2.6s ease-in-out infinite}
 @keyframes tail{50%{transform:rotate(-14deg)}}
@@ -190,7 +203,7 @@ label{display:block;font-weight:800;margin:12px 0 6px;font-size:15px}
   <div class="rooms" id="rooms"></div>
   <div class="scene" id="scene">
     <svg class="room" id="room" viewBox="0 0 400 368" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
-    <div class="night" id="nightov" style="opacity:0"></div><div id="people"></div><div class="away" id="awaysign" style="display:none"></div><div id="guest"></div><div id="catbox" role="img" aria-label="Котик"></div><div class="roomlbl" id="roomlbl"></div><div class="sbar"><button class="callbtn" id="callbtn" data-a="callme" style="display:none"></button><button class="sbtn" id="sleepbtn" data-a="sleep" style="display:none">🌙 Уложить спать</button></div><div class="walksign" id="walksign" style="display:none"></div><button class="postbtn" id="postbtn" data-a="postcard" style="display:none" aria-label="Открытка">📮</button><button class="nygift" id="nygift" data-a="nygift" style="display:none" aria-label="Подарок под ёлкой">🎁</button><button id="ball" aria-label="Клубок">🧶</button>
+    <div class="night" id="nightov" style="opacity:0"></div><div id="people"></div><div class="away" id="awaysign" style="display:none"></div><div id="guest"></div><div id="catbox" role="img" aria-label="Котик"></div><div class="roomlbl" id="roomlbl"></div><div class="sbar"><button class="callbtn" id="callbtn" data-a="callme" style="display:none"></button><button class="sbtn" id="medbtn" data-a="med" style="display:none">💊 Дать лекарство</button><button class="sbtn" id="sleepbtn" data-a="sleep" style="display:none">🌙 Уложить спать</button></div><div class="walksign" id="walksign" style="display:none"></div><button class="postbtn" id="postbtn" data-a="postcard" style="display:none" aria-label="Открытка">📮</button><button class="nygift" id="nygift" data-a="nygift" style="display:none" aria-label="Подарок под ёлкой">🎁</button><button id="ball" aria-label="Клубок">🧶</button><button class="treat" id="treat">🍬 Молодец!</button>
     <div class="bubble" id="bubble"></div>
     <div id="dot"></div>
     <div class="mode" id="mode"><span id="mtxt"></span><div class="pg"><b id="mpg"></b></div><button id="mstop">Хватит</button></div>
@@ -228,7 +241,7 @@ const buzz=(k='light')=>{try{tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccu
 /* ---------- my state ---------- */
 const house=LS.get('pd-state')||{};
 let me=Object.assign({v:1,id:Math.random().toString(36).slice(2,10),p:house.p||0,name:house.name||'',code:house.code||'',
-  ev:[],days:[],born:0,earned:0,spent:0,bought:{},used:{},decor:[],gifts:[],tasks:[],album:[],cnt:{},wk:{key:'',e0:0,feed:0,play:0,pet:0},rare:[],souv:[],walksSeen:[],where:{v:0,ts:0},walls:[],wallp:{v:'',ts:0},send:{k:'',ts:0},seenSend:0,nyl:{t:'',ts:0},nyg:[],wear:{h:'',n:'',g:'',ts:0},pname:{v:'Пончик',ts:0},note:{t:'',ts:0},seenNote:0},LS.get('pet-state')||{});
+  ev:[],days:[],born:0,earned:0,spent:0,bought:{},used:{},decor:[],gifts:[],tasks:[],album:[],cnt:{},wk:{key:'',e0:0,feed:0,play:0,pet:0},rare:[],tr:{},souv:[],walksSeen:[],where:{v:0,ts:0},walls:[],wallp:{v:'',ts:0},send:{k:'',ts:0},seenSend:0,nyl:{t:'',ts:0},nyg:[],wear:{h:'',n:'',g:'',ts:0},pname:{v:'Пончик',ts:0},note:{t:'',ts:0},seenNote:0},LS.get('pet-state')||{});
 const save=()=>LS.set('pet-state',me);
 let mate=null, mq=null, others={}; // others: latest payload per player number (incl. my own other devices)
 
@@ -240,12 +253,14 @@ const DECOR={yarn:{n:'Клубок',e:'🧶',pr:20,d:'Лежит на ковре
   photo:{n:'Ваше фото',e:'🖼️',pr:60,d:'Вы вдвоём на стене'},
   garland:{n:'Гирлянда',e:'✨',pr:30,d:'Огоньки над окном'},tank:{n:'Аквариум',e:'🐠',pr:45,d:'Пончик смотрит на рыбок'},tower:{n:'Когтеточка',e:'🏰',pr:55,d:'Домик с полкой'},
 radio:{n:'Радио',e:'📻',pr:40,d:'Играет тихую музыку'}};
-const GAMES={rally:{n:'Клубок вдвоём',e:'🧶',d:'Вживую: кидайте клубок друг другу · +1 ⭐ за поимку',live:1},laser:{n:'Лазерная точка',e:'🔴',d:'Поймай точку 6 раз · +4 ⭐'},catch:{n:'Поймай рыбку',e:'🐟',d:'Лови вкусное, не лови ботинки · до +15 ⭐'},memory:{n:'Мемори',e:'🃏',d:'Найди пары про вас · до +12 ⭐'},cups:{n:'Где Пончик?',e:'📦',d:'Следи за коробкой · до +12 ⭐'}};
+const GAMES={train:{n:'Дрессировка',e:'🎓',d:'Учите Пончика трюкам вдвоём, прогресс общий'},snowball:{n:'Снежки вдвоём',e:'⛄',d:"Вживую: 30 секунд кидайтесь снежками · ⭐ за попадания",live:1,win:1},rally:{n:'Клубок вдвоём',e:'🧶',d:'Вживую: кидайте клубок друг другу · +1 ⭐ за поимку',live:1},laser:{n:'Лазерная точка',e:'🔴',d:'Поймай точку 6 раз · +4 ⭐'},catch:{n:'Поймай рыбку',e:'🐟',d:'Лови вкусное, не лови ботинки · до +15 ⭐'},memory:{n:'Мемори',e:'🃏',d:'Найди пары про вас · до +12 ⭐'},cups:{n:'Где Пончик?',e:'📦',d:'Следи за коробкой · до +12 ⭐'}};
 const DECAY={f:100/14,m:100/18,c:100/40}; // в час
 const WALLS={'':{n:'Сливовые',c:['#7a5a8e','#4a3560'],e:'🟣',pr:0},mint:{n:'Мятные',c:['#4f9a8c','#2c5a54'],e:'🟢',pr:25},peach:{n:'Персиковые',c:['#d98a74','#7a4a44'],e:'🍑',pr:25},sky:{n:'Небо',c:['#5a86c4','#2a3d66'],e:'☁️',pr:30},hearts:{n:'Сердечки',c:['#c25a86','#6a2f4e'],e:'💗',pr:35}};
 const winter=(t=Date.now())=>{const d=new Date(t);return d.getMonth()===11||d.getMonth()===0&&d.getDate()<=15};
 const SNOW_DAY=5;
 Object.assign(DECOR,{snowman:{n:'Снеговик',e:'⛄',pr:30,d:'Лепит себя сам за окном',win:1},fireplace:{n:'Камин',e:'🔥',pr:50,d:'Тёплый, с огоньком',win:1},stocking:{n:'Носочки для подарков',e:'🧦',pr:25,d:'Два носка: Макса и Ани',win:1}});
+const TRICKS=[{id:'paw',n:'Дай лапу',e:'🐾',need:4,c:'t-paw'},{id:'five',n:'Дай пять',e:'✋',need:6,c:'jump'},{id:'spin',n:'Покружись',e:'💫',need:8,c:'t-spin'},{id:'roll',n:'Кувырок',e:'🔄',need:10,c:'t-roll'},{id:'jump',n:'Прыжок до неба',e:'🚀',need:12,c:'t-jump'}];
+const TRAIN_DAY=3,SB_SEC=30;
 const GUEST={n:'Ириска',pr:20,h:4};
 const WALK_H=2;
 const PLACES=[['Офис Progress Web','🏢','Нашёл ваш старый стол и посидел на нём. Говорят, тут всё и началось 💞'],['Кофейня','☕','Понюхал капучино. Не понял, но было уютно.'],['Парк','🌳','Гонялся за голубем. Голубь победил.'],['Каток','⛸️','Скользил на пузе. Вот такая вот хуйня, Анечка.'],['Ёлочный базар','🎄','Выбрал вам самую пушистую ёлку!'],['Набережная','🌊','Смотрел на воду и думал о рыбках.'],['Кино','🎬','Проспал весь фильм, но попкорн вкусный.'],['Крыша','🌙','Смотрел на звёзды. Одна похожа на сердечко.']];
@@ -257,7 +272,7 @@ function weekStart(t){const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDat
 const weekKey=t=>dkey(weekStart(t).getTime());
 const weekNo=t=>Math.floor(weekStart(t).getTime()/6048e5);
 const SEND={kiss:{e:'💋',t:'поцелуй'},hug:{e:'🤗',t:'обнимашку'},purr:{e:'🐾',t:'мурчание'}};
-const EFFECT={walk:()=>({m:25,f:-10}),sleep:()=>({m:10}),litter:()=>({}),guest:()=>({m:20}),feed:k=>({f:FOODS[k]?FOODS[k].f:30,m:FOODS[k]?FOODS[k].m:0}),play:()=>({m:30,f:-5,c:-6}),wash:()=>({c:75,m:-4}),pet:()=>({m:8})};
+const EFFECT={sick:()=>({m:-15}),med:()=>({m:5}),train:()=>({m:15,f:-3}),walk:()=>({m:25,f:-10}),sleep:()=>({m:10}),litter:()=>({}),guest:()=>({m:20}),feed:k=>({f:FOODS[k]?FOODS[k].f:30,m:FOODS[k]?FOODS[k].m:0}),play:()=>({m:30,f:-5,c:-6}),wash:()=>({c:75,m:-4}),pet:()=>({m:8})};
 const LEVELS=[0,5,12,22,35,50,70,95,125,160,200,250];
 const WEAR={
   h:[{id:'',n:'Без шапки',e:'🙂',lv:1},{id:'bow',n:'Бантик',e:'🎀',lv:1},{id:'santa',n:'Новогодняя',e:'🎅',lv:1},{id:'beanie',n:'Шапка Макса',e:'💚',lv:2},{id:'flower',n:'Веночек',e:'🌼',lv:3},{id:'crown',n:'Корона',e:'👑',lv:6},{id:'snowf',n:'Снежинка',e:'❄️',lv:1,sn:5},{id:'deer',n:'Оленьи рожки',e:'🦌',lv:1,sn:12}],
@@ -266,7 +281,7 @@ const WEAR={
   g:[{id:'',n:'Без очков',e:'🙂',lv:1},{id:'round',n:'Очки',e:'👓',lv:3},{id:'hearts',n:'Сердечки',e:'😍',lv:5},{id:'sun',n:'Солнечные',e:'😎',lv:7}]
 };
 const isM=p=>p!==2;
-const VERB={walk:p=>isM(p)?'отпустил гулять':'отпустила гулять',sleep:p=>isM(p)?'уложил спать':'уложила спать',litter:p=>isM(p)?'убрал лоток':'убрала лоток',guest:p=>isM(p)?'позвал Ириску в гости':'позвала Ириску в гости',feed:p=>isM(p)?'покормил':'покормила',play:p=>isM(p)?'поиграл':'поиграла',wash:p=>isM(p)?'помыл':'помыла',pet:p=>isM(p)?'погладил':'погладила'};
+const VERB={med:p=>isM(p)?'дал лекарство':'дала лекарство',train:p=>isM(p)?'позанимался':'позанималась',walk:p=>isM(p)?'отпустил гулять':'отпустила гулять',sleep:p=>isM(p)?'уложил спать':'уложила спать',litter:p=>isM(p)?'убрал лоток':'убрала лоток',guest:p=>isM(p)?'позвал Ириску в гости':'позвала Ириску в гости',feed:p=>isM(p)?'покормил':'покормила',play:p=>isM(p)?'поиграл':'поиграла',wash:p=>isM(p)?'помыл':'помыла',pet:p=>isM(p)?'погладил':'погладила'};
 const nameOf=p=>p===me.p?(me.name||(p===1?'Макс':'Аня')):((others[p]&&others[p].name)||(p===1?'Макс':'Аня'));
 
 /* ---------- merged world ---------- */
@@ -304,6 +319,9 @@ function world(){
   const album=[];{const seen=new Set();ps.flatMap(o=>o.album||[]).sort((a,b)=>a.ts-b.ts).forEach(m=>{if(!seen.has(m.id)){seen.add(m.id);album.push(m)}})}
   const walls=new Set(ps.flatMap(o=>o.walls||[]));const wallp=(lw('wallp')||{}).v||'';
   let lvl=1;LEVELS.forEach((x,i)=>{if(xp>=x)lvl=i+1});
+  const trAll={};ps.forEach(o=>{for(const k in (o.tr||{}))trAll[k]=(trAll[k]||0)+o.tr[k]});
+  const sk=ev.filter(e=>e.a==='sick').slice(-1)[0],meds=sk?ev.filter(e=>e.a==='med'&&e.ts>sk.ts):[],medBy=[...new Set(meds.map(e=>e.p))];
+  const sick=!!sk&&!(medBy.length>=2||meds.length>=3)&&now-sk.ts<48*H;
   // rooms
   const wh=lw('where'),where=wh&&wh.v?wh.v:1,view=viewRoom||where,owner=view===me.p?me:(others[view]||{});
   const roomDecor=new Set([...(owner.decor||[])]),rare=new Set(ps.flatMap(o=>o.rare||[]));rare.forEach(x=>roomDecor.add(x));
@@ -324,7 +342,7 @@ function world(){
   // walk
   const wl=ev.filter(e=>e.a==='walk').slice(-1)[0],walking=!!(wl&&now-wl.ts<WALK_H*H),walksToday=tev.filter(e=>e.a==='walk').length;
   const souv=new Set(ps.flatMap(o=>(o.souv||[]).map(x=>x.k)));
-  return{snow:cntAll.snow||0,where,view,here:view===where,owner,roomDecor,rare,roomWall,stage,cnt:cntAll,fav:fav?fav[0]:null,ch,weekly:{key:wk,g:wg,v:Math.min(wv,wg.goal),done:wv>=wg.goal,reward:wr},walk:wl,walking,walksToday,souv,litter,asleep,isNight,guest,album,walls,wallp,wallet,pantry,decor,tasks,tasksDone:tasks.every(t=>t[1]>=t[2]),s,ev,xp,born:isFinite(born)?born:now,last,streak,todayBy,wear,pname,lvl,next:LEVELS[lvl]};
+  return{tr:trAll,learned:TRICKS.filter(t=>(trAll[t.id]||0)>=t.need),sick,sickTs:sk?sk.ts:0,meds,medBy,snow:cntAll.snow||0,where,view,here:view===where,owner,roomDecor,rare,roomWall,stage,cnt:cntAll,fav:fav?fav[0]:null,ch,weekly:{key:wk,g:wg,v:Math.min(wv,wg.goal),done:wv>=wg.goal,reward:wr},walk:wl,walking,walksToday,souv,litter,asleep,isNight,guest,album,walls,wallp,wallet,pantry,decor,tasks,tasksDone:tasks.every(t=>t[1]>=t[2]),s,ev,xp,born:isFinite(born)?born:now,last,streak,todayBy,wear,pname,lvl,next:LEVELS[lvl]};
 }
 let viewRoom=+(LS.get('pet-view')||0);
 let W=world();
@@ -420,6 +438,7 @@ function catSVG(wo,fo){
    ${mouth}
    <path d="M76 112 L46 106 M76 117 L46 120 M124 112 L154 106 M124 117 L154 120" stroke="#fff8" stroke-width="2" stroke-linecap="round"/>
    ${sad?`<path d="M72 106 q-3 8 0 10 q3 -2 0 -10" fill="#8fd3ff"/>`:''}
+   ${!wo&&W.sick?`<ellipse cx="100" cy="107" rx="8" ry="6" fill="#ff4a5a" opacity=".85"/><g transform="rotate(-22 112 120)"><rect x="104" y="117" width="34" height="6" rx="3" fill="#fff" stroke="#bbb"/><circle cx="138" cy="120" r="4.5" fill="#ff4a5a"/></g>`:''}
   </g>
   ${w.g&&WEAR_SVG[w.g]?WEAR_SVG[w.g]:''}
   ${w.h&&WEAR_SVG[w.h]?WEAR_SVG[w.h]:''}
@@ -428,7 +447,7 @@ function catSVG(wo,fo){
 function mood(){
   const s=W.s,min=Math.min(s.f,s.m,s.c),avg=(s.f+s.m+s.c)/3,h=new Date().getHours();
   if(W.asleep&&Date.now()>awakeUntil)return 'sleep';
-  if(wasAway()||min<12||W.litter>=100)return 'sad';
+  if(wasAway()||min<12||W.litter>=100||W.sick)return 'sad';
   return avg>68?'happy':'ok';
 }
 let awakeUntil=0;
@@ -483,6 +502,7 @@ function render(){
   $('#catbox').innerHTML=catSVG();
   $('#catbox').style.width=Math.min(66,48+W.lvl*2.2)+'%';
   $('#room').innerHTML=roomSVG();
+  $('#medbtn').style.display=W.sick&&me.p&&!mode&&!W.walking?'block':'none';
   $('#sleepbtn').style.display=W.isNight&&!W.asleep&&!mode&&!W.walking&&W.here?'block':'none';
   renderRooms();
   {const cb=$('#callbtn');cb.style.display=me.p&&!W.here&&!mode&&!W.walking?'block':'none';cb.textContent=W.view===me.p?'🏠 Позвать котика сюда':`🏠 Отвести котика к ${W.view===1?'Максу':'Ане'}`}
@@ -501,14 +521,14 @@ function render(){
   document.querySelectorAll('.act').forEach(b=>b.classList.toggle('want',{feed:s.f<35,games:s.m<35,wash:s.c<35}[b.dataset.a]||false));
   const both=W.todayBy.length===2;
   const ageD=Math.floor((Date.now()-W.born)/864e5)+1,togD=Math.floor((Date.now()-MET)/864e5);
-  $('#info').innerHTML=`${winter()?`<span class="chip">${nyChip()}</span><span class="chip">❄️ <b>${W.snow}</b> ${plural(W.snow,'снежинка','снежинки','снежинок')}</span>`:''}<span class="chip">🔥 <b>${W.streak}</b> ${plural(W.streak,'день','дня','дней')} подряд</span><span class="chip">❤️ <b>${W.xp}</b>${W.next?` / ${W.next}`:''}</span><span class="chip">Сегодня: ${[1,2].map(p=>`${esc(nameOf(p))} ${W.todayBy.includes(p)?'✅':'⏳'}`).join(' · ')}</span>${both?'<span class="chip" style="color:#ff8fab">Оба заходили, котик счастлив 💞</span>':''}<span class="chip">Вы вместе <b>${togD}</b> ${plural(togD,'день','дня','дней')}</span><span class="chip">${esc(W.pname)} с вами <b>${ageD}</b> ${plural(ageD,'день','дня','дней')}</span>`;
+  $('#info').innerHTML=`${W.sick?`<span class="chip" style="color:#ff8fab">🤧 Простыл · лекарство: ${[1,2].map(p=>`${esc(nameOf(p))} ${W.medBy.includes(p)?'✅':'⏳'}`).join(' · ')}</span>`:''}${W.learned.length?`<span class="chip">🎓 ${W.learned.map(t=>t.e).join('')}</span>`:''}${winter()?`<span class="chip">${nyChip()}</span><span class="chip">❄️ <b>${W.snow}</b> ${plural(W.snow,'снежинка','снежинки','снежинок')}</span>`:''}<span class="chip">🔥 <b>${W.streak}</b> ${plural(W.streak,'день','дня','дней')} подряд</span><span class="chip">❤️ <b>${W.xp}</b>${W.next?` / ${W.next}`:''}</span><span class="chip">Сегодня: ${[1,2].map(p=>`${esc(nameOf(p))} ${W.todayBy.includes(p)?'✅':'⏳'}`).join(' · ')}</span>${both?'<span class="chip" style="color:#ff8fab">Оба заходили, котик счастлив 💞</span>':''}<span class="chip">Вы вместе <b>${togD}</b> ${plural(togD,'день','дня','дней')}</span><span class="chip">${esc(W.pname)} с вами <b>${ageD}</b> ${plural(ageD,'день','дня','дней')}</span>`;
   // notes
   const mn=mate&&mate.note&&mate.note.t?mate.note:null;
   $('#notes').innerHTML=(mn?`<div class="note ${mn.ts>me.seenNote?'new':''}"><small>${esc(W.pname)} принёс записку от ${esc(gen(mate.p))} · ${when(mn.ts)}</small><p>${esc(mn.t)}</p></div>`:'')+
     (me.note.t?`<div class="note" style="background:#ffe9f0"><small>Твоя записка для ${esc(gen(3-me.p))}</small><p>${esc(me.note.t)}</p></div>`:'');
   // log
-  const ev=W.ev.slice(-8).reverse();
-  $('#log').innerHTML=ev.length?`<h3>Что было</h3>`+ev.map(e=>`<div><span>${esc(nameOf(e.p))} ${VERB[e.a]?VERB[e.a](e.p):e.a} ${e.a==='feed'&&FOODS[e.k]?FOODS[e.k].w+' '+FOODS[e.k].e:e.a==='play'?'🧶':({wash:'🫧',sleep:'🌙',litter:'✨',guest:'🐈'}[e.a]||'💗')}</span><span>${when(e.ts)}</span></div>`).join(''):'';
+  const ev=W.ev.filter(e=>e.a!=='sick').slice(-8).reverse();
+  $('#log').innerHTML=ev.length?`<h3>Что было</h3>`+ev.map(e=>`<div><span>${esc(nameOf(e.p))} ${VERB[e.a]?VERB[e.a](e.p):e.a} ${e.a==='feed'&&FOODS[e.k]?FOODS[e.k].w+' '+FOODS[e.k].e:e.a==='play'?'🧶':({wash:'🫧',sleep:'🌙',litter:'✨',guest:'🐈',med:'💊',train:'🎓'}[e.a]||'💗')}</span><span>${when(e.ts)}</span></div>`).join(''):'';
   status();
 }
 const plural=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;return n>10&&n<20?c:m>1&&m<5?b:m===1?a:c};
@@ -597,7 +617,7 @@ function endPlay(ok){
   clearInterval(dotT);$('#dot').style.display='none';$('#mode').classList.remove('on');mode='';look={x:0,y:0};
   if(ok){const away=wasAway();record('play','laser');earn(4,'за лазер');setFace('happy',2200);fxCat('🧶');fxCat('💗');say(away?'Вы вернулись! Лучшая игра 😻':'Поймал! Это было весело 😹',2600)}else render();
 }
-function openGames(){modal(`<h2>Игры с котиком</h2><p class="muted">За игры котик веселеет, а вы получаете ⭐ на еду и вещи. Монетки общие на двоих.</p><div class="games">${Object.entries(GAMES).map(([k,g])=>`<button class="game" data-game="${k}" ${g.live&&!mateOn()?'style="opacity:.55"':''}><span>${g.e}</span><div>${g.n}<small>${g.live&&!mateOn()?`Нужно, чтобы ${esc(nameOf(3-me.p))} тоже была в игре`.replace('была',me.p===2?'был':'была'):g.d}</small></div></button>`).join('')}</div>`)}
+function openGames(){modal(`<h2>Игры с котиком</h2><p class="muted">За игры котик веселеет, а вы получаете ⭐ на еду и вещи. Монетки общие на двоих.</p><div class="games">${Object.entries(GAMES).filter(([k,g])=>!g.win||winter()).map(([k,g])=>`<button class="game" data-game="${k}" ${g.live&&!mateOn()?'style="opacity:.55"':''}><span>${g.e}</span><div>${g.n}<small>${g.live&&!mateOn()?`Нужно, чтобы ${esc(nameOf(3-me.p))} тоже была в игре`.replace('была',me.p===2?'был':'была'):g.d}</small></div></button>`).join('')}</div>`)}
 function gameDone(id,stars,line){record('play',id);earn(stars,'');setFace('happy',2200);fxCat('💗');say(line||'Это было весело! 😹',2600)}
 function result(id,stars,txt){modal(`<h2>${stars>0?'Ура!':'Почти!'}</h2><p>${txt}</p><p style="font:800 28px Comfortaa,sans-serif;color:var(--gold);text-align:center;margin:14px 0">+${stars} ⭐</p><button class="btn" data-game="${id}">Ещё раз</button><button class="btn ghost" data-close>Готово</button>`);gameDone(id,stars)}
 
@@ -711,7 +731,7 @@ $('#scene').addEventListener('pointermove',e=>{
   $('#mpg').style.width=Math.min(100,washP)+'%';
   if(washP>=100){$('#mode').classList.remove('on');mode='';const away=wasAway();record('wash');buzz('medium');setFace('happy',2000);fxCat('✨');fxCat('🫧');say(away?'Чистый и больше не скучаю 😻':'Блестящий, как новенький ✨')}
 });
-$('#mstop').onclick=()=>{if(mode==='rally'){live({t:'stop'});return endRally('Хватит на сегодня 😸')}if(mode==='play')endPlay(false);else{mode='';$('#mode').classList.remove('on');render()}};
+$('#mstop').onclick=()=>{if(mode==='train')return endTrain(true);if(mode==='snow'){live({t:'sbstop'});return endSnow(true)}if(mode==='rally'){live({t:'stop'});return endRally('Хватит на сегодня 😸')}if(mode==='play')endPlay(false);else{mode='';$('#mode').classList.remove('on');render()}};
 
 /* ---------- wear ---------- */
 function openWear(){
@@ -758,7 +778,7 @@ document.addEventListener('click',e=>{
     <button class="btn ghost" data-a="setup">Игрок, имя и код комнаты</button>
     <button class="btn ghost" data-a="rename">Переименовать котика</button>
     <button class="btn ghost" data-a="invite">Позвать ${me.p===2?'Макса':'Аню'}</button>
-    <button class="btn ghost" data-a="house">🏠 Домик Пончика</button><button class="btn ghost" data-a="advent">🎄 Адвент-календарь</button><button class="btn ghost" data-a="city">🏙️ Наш город</button><p class="muted" style="text-align:center;margin:12px 0 0">версия 10</p>`);
+    <button class="btn ghost" data-a="house">🏠 Домик Пончика</button><button class="btn ghost" data-a="advent">🎄 Адвент-календарь</button><button class="btn ghost" data-a="city">🏙️ Наш город</button><p class="muted" style="text-align:center;margin:12px 0 0">версия 11</p>`);
   const a=b.dataset.a;
   if(b.dataset.food)return feed(b.dataset.food);
   if(b.dataset.wg)return putOn(b.dataset.wg,b.dataset.wi,b.dataset.lv,b.dataset.sn);
@@ -789,11 +809,14 @@ document.addEventListener('click',e=>{
   if(a==='nyletter')return openNYLetter();
   if(a==='nysave'){me.nyl={t:$('#nyt').value.trim(),ts:Date.now()};save();publish();closeModal();toast('Письмо под ёлкой 🎄 Откроется 31 декабря');return}
   if(a==='nygift')return openNYGift();
+  if(a==='med')return giveMed();
+  if(b.dataset.train){closeModal();return startTrain(b.dataset.train)}
+  if(b.dataset.trick){closeModal();return doTrick(b.dataset.trick,true)}
   if(b.dataset.wall!==undefined){const k=b.dataset.wall,wl=WALLS[k];if(k===''||me.walls.includes(k)){me.wallp={v:k,ts:Date.now()};save();publish();W=world();render();return openShop()}
     if(W.wallet<wl.pr)return toast(`Не хватает ${wl.pr-W.wallet} ⭐`);me.spent=(me.spent||0)+wl.pr;me.walls.push(k);me.wallp={v:k,ts:Date.now()};save();publish();W=world();render();moment('wall-'+k,`Новые обои: ${wl.n.toLowerCase()}`,wl.e);return openShop()}
   if(b.dataset.tab){shopTab=b.dataset.tab;return openShop()}
   if(b.dataset.buy){if(buy(b.dataset.buy,b.dataset.k)&&b.dataset.buy==='decor'){closeModal();setFace('happy',1500);say('Ого, обновка! Мяу 😻');return}return openShop()}
-  if(b.dataset.game){const g=b.dataset.game;cg&&(cg.run=false);closeModal();if(g==='rally')return startRally();if(g==='laser')return startPlay();if(g==='catch')return startCatch();if(g==='memory')return startMemory();if(g==='cups')return startCups(1)}
+  if(b.dataset.game){const g=b.dataset.game;cg&&(cg.run=false);closeModal();if(g==='rally')return startRally();if(g==='train')return openTricks();if(g==='snowball')return startSnow();if(g==='laser')return startPlay();if(g==='catch')return startCatch();if(g==='memory')return startMemory();if(g==='cups')return startCups(1)}
   if(b.dataset.mc)return flip(+b.dataset.mc);
   if(b.dataset.cup)return pickCup(+b.dataset.cup);
   if(a==='wash'&&!mode)return startWash();
@@ -830,7 +853,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&$('#mc [data-
 $('#modal').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pnm')$('[data-a="savename"]').click()});
 
 /* ---------- network ---------- */
-function payload(){return{v:1,id:me.id,p:me.p,name:me.name,ev:me.ev.slice(-90),xp:me.xp||0,days:me.days.slice(-90),born:me.born,wear:me.wear,pname:me.pname,note:me.note,earned:me.earned||0,spent:me.spent||0,bought:me.bought,used:me.used,decor:me.decor,album:me.album.slice(-80),walls:me.walls,wallp:me.wallp,send:me.send,nyl:me.nyl,tg:tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:(me.tg||0),tz:-new Date().getTimezoneOffset(),nyg:me.nyg,cnt:me.cnt,wk:me.wk,rare:me.rare,souv:me.souv,where:me.where,vw:viewRoom||W.where||me.p,lastTs:me.lastTs||0,seen:Date.now()}}
+function payload(){return{v:1,id:me.id,p:me.p,name:me.name,ev:me.ev.slice(-90),xp:me.xp||0,days:me.days.slice(-90),born:me.born,wear:me.wear,pname:me.pname,note:me.note,earned:me.earned||0,spent:me.spent||0,bought:me.bought,used:me.used,decor:me.decor,album:me.album.slice(-80),walls:me.walls,wallp:me.wallp,send:me.send,nyl:me.nyl,tg:tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:(me.tg||0),tz:-new Date().getTimezoneOffset(),nyg:me.nyg,cnt:me.cnt,wk:me.wk,rare:me.rare,tr:me.tr,souv:me.souv,where:me.where,vw:viewRoom||W.where||me.p,lastTs:me.lastTs||0,seen:Date.now()}}
 function publish(){if(mq&&mq.connected&&me.p&&me.code){try{mq.publish(mq.base+me.p,JSON.stringify(payload()),{qos:1,retain:true})}catch(e){}}}
 function mergeMine(o){ // my own retained copy (other device / cleared storage): union it in
   const key=e=>e.a+e.ts;const have=new Set(me.ev.map(key));let ch=false;
@@ -846,6 +869,7 @@ function mergeMine(o){ // my own retained copy (other device / cleared storage):
   for(const k in (o.cnt||{}))if(o.cnt[k]>(me.cnt[k]||0)){me.cnt[k]=o.cnt[k];ch=true}
   if(o.wk&&o.wk.key&&(o.wk.key>me.wk.key||o.wk.key===me.wk.key&&['feed','play','pet'].some(k=>(o.wk[k]||0)>(me.wk[k]||0)))){const w=Object.assign({},o.wk);if(o.wk.key===me.wk.key)['feed','play','pet'].forEach(k=>w[k]=Math.max(o.wk[k]||0,me.wk[k]||0));w.e0=Math.min(o.wk.e0||0,o.wk.key===me.wk.key?me.wk.e0:Infinity);me.wk=w;ch=true}
   (o.rare||[]).forEach(d=>{if(!me.rare.includes(d)){me.rare.push(d);ch=true}});
+  me.tr=me.tr||{};for(const k in (o.tr||{}))if(o.tr[k]>(me.tr[k]||0)){me.tr[k]=o.tr[k];ch=true}
   (o.souv||[]).forEach(x=>{if(!me.souv.some(y=>y.k===x.k)){me.souv.push(x);ch=true}});
   ['wallp','send','nyl','where'].forEach(f=>{if(o[f]&&(o[f].ts||0)>((me[f]||{}).ts||0)){me[f]=o[f];ch=true}});
   if(o.born&&(!me.born||o.born<me.born)){me.born=o.born;ch=true}
@@ -871,8 +895,8 @@ function connect(){
     const prev=others[p];others[p]=o;mate=o;
     if(prev&&o.vw===me.p&&prev.vw!==me.p&&Date.now()-(o.seen||0)<60e3)toast(`🚪 ${nameOf(p)} ${p===2?'зашла':'зашёл'} к тебе в гости`);
     // tell me what the other one just did
-    const fresh=(o.ev||[]).filter(e=>e.ts>lastSeenEv&&e.ts>Date.now()-5*60e3&&(!prev||!(prev.ev||[]).some(x=>x.ts===e.ts)));
-    if(fresh.length){const e=fresh[fresh.length-1];{const P=W.pname==='Пончик',obj=['litter','guest'].includes(e.a)?'':e.a==='play'?(P?'с Пончиком':'с котиком'):(P?'Пончика':'котика');toast(`${nameOf(p)} ${VERB[e.a]?VERB[e.a](p):''} ${obj} ${e.a==='feed'&&FOODS[e.k]?FOODS[e.k].e:e.a==='play'?'🧶':({wash:'🫧',sleep:'🌙',litter:'✨',guest:'🐈'}[e.a]||'💗')}`)}}
+    const fresh=(o.ev||[]).filter(e=>e.a!=='sick'&&e.ts>lastSeenEv&&e.ts>Date.now()-5*60e3&&(!prev||!(prev.ev||[]).some(x=>x.ts===e.ts)));
+    if(fresh.length){const e=fresh[fresh.length-1];{const P=W.pname==='Пончик',obj=['litter','guest'].includes(e.a)?'':['play','train'].includes(e.a)?(P?'с Пончиком':'с котиком'):e.a==='med'?(P?'Пончику':'котику'):(P?'Пончика':'котика');toast(`${nameOf(p)} ${VERB[e.a]?VERB[e.a](p):''} ${obj} ${e.a==='feed'&&FOODS[e.k]?FOODS[e.k].e:e.a==='play'?'🧶':({wash:'🫧',sleep:'🌙',litter:'✨',guest:'🐈',med:'💊',train:'🎓'}[e.a]||'💗')}`)}}
     const evMax=Math.max(0,...(o.ev||[]).map(e=>e.ts));if(evMax>lastSeenEv){lastSeenEv=evMax;LS.set('pet-seen-ev',lastSeenEv)}
     if(o.note&&o.note.t&&prev&&(!prev.note||prev.note.ts!==o.note.ts))toast(`✉️ Новая записка от ${gen(p)}`);
     if(o.send&&o.send.ts>me.seenSend&&Date.now()-o.send.ts<3*864e5)showSend(o);
@@ -901,6 +925,109 @@ function showSend(o){me.seenSend=o.send.ts;save();const k=SEND[o.send.k];if(!k)r
   for(let i=0;i<10;i++)setTimeout(()=>{const e=document.createElement('div');e.className='fx';e.textContent=k.e;e.style.cssText=`position:fixed;left:${10+Math.random()*80}%;top:${30+Math.random()*50}%;z-index:41`;document.body.appendChild(e);setTimeout(()=>e.remove(),1500)},i*120)}
 
 /* ---------- album ---------- */
+/* ---------- tricks ---------- */
+let tr=null;
+const trainToday=()=>{const s=LS.get('pet-train')||{};return s.d===dkey(Date.now())?s.n:0};
+function animT(c,ms){const b=$('#catbox');b.classList.remove(c);void b.offsetWidth;b.classList.add(c);setTimeout(()=>b.classList.remove(c),ms||1150)}
+function openTricks(){
+  const left=TRAIN_DAY-trainToday();
+  modal(`<h2>Дрессировка 🎓</h2><p class="muted">Скажи команду и жми «🍬 Молодец!» только когда ${esc(W.pname)} сделал правильно. Удачное занятие засчитывается. Ваши занятия складываются, так что учите вдвоём. Сегодня осталось занятий: ${Math.max(0,left)} из ${TRAIN_DAY}.</p>`+
+  TRICKS.map(t=>{const v=Math.min(t.need,W.tr[t.id]||0),ok=v>=t.need;return `<div class="trk"><span>${t.e}</span><div>${t.n}<small>${ok?'Выучено! Можно показывать':`Занятий: ${v} из ${t.need}`}</small>${ok?'':`<div class="wkbar"><b style="width:${v/t.need*100}%"></b></div>`}</div>${ok?`<button data-trick="${t.id}">Показать</button>`:`<button class="${left>0?'':'gh'}" data-train="${t.id}">Учить</button>`}</div>`}).join(''));
+}
+function doTrick(id,cmd){const t=TRICKS.find(x=>x.id===id);if(!t||mode||!W.here)return;
+  if(cmd)say(`«${t.n}!»`,900);setTimeout(()=>{animT(t.c);fxCat(t.e);setTimeout(()=>{setFace('happy',1500);if(cmd)say('Та-дам! 😸',1600)},1000)},cmd?700:0);buzz('light')}
+function startTrain(id){
+  const t=TRICKS.find(x=>x.id===id);if(!t||mode)return;
+  if(!W.here)return toast(`${W.pname} сейчас не здесь`);if(W.walking)return toast(`${W.pname} гуляет`);
+  if(trainToday()>=TRAIN_DAY)return toast(`Сегодня ${W.pname} уже устал учиться. Приходи завтра!`);
+  if(W.sick)return toast('Котик болеет, сначала полечите его 💊');
+  mode='train';tr={t,round:0,good:0,bad:0,ok:false,tap:false};awakeUntil=Date.now()+120e3;render();
+  $('#mode').classList.add('on');$('#mtxt').textContent=`Учим: ${t.e} ${t.n}`;$('#mpg').style.width='0';$('#treat').classList.add('on');
+  say('Я готов! Наверное… 😺',1400);setTimeout(trainRound,1500);
+}
+const WRONG=['*лижет лапу*','*зевает* 😪','*смотрит на муху*','*ложится на спину*','*чешет ухо*','Мяу?'];
+function trainRound(){
+  if(!tr)return;if(tr.round>=6)return endTrain(false);
+  tr.round++;tr.tap=false;tr.ok=false;const t=tr.t,R=tr.round;say(`«${t.n}!»`,1000);
+  setTimeout(()=>{if(!tr||tr.round!==R)return;
+    tr.ok=Math.random()<.6;tr.tap=false;
+    if(tr.ok){animT(t.c);fxCat(t.e)}else{animT('wiggle',500);say(WRONG[Math.random()*WRONG.length|0],1300)}
+    $('#mpg').style.width=R/6*100+'%';
+    setTimeout(()=>{if(!tr||tr.round!==R)return;tr.ok=false;setTimeout(trainRound,400)},1800)},900);
+}
+$('#treat').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!tr||tr.tap)return;tr.tap=true;
+  if(tr.ok){tr.good++;tr.ok=false;fx('🍬',e.clientX,e.clientY);buzz('medium');setFace('happy',900);say(['Мрр, вкусно! 😋','Я молодец!','Ещё вкусняшку!'][Math.random()*3|0],1000)}
+  else{tr.bad++;buzz('light');say('А за что? 😼 Я же ничего не сделал',1300)}
+  $('#mtxt').textContent=`Учим: ${tr.t.e} ${tr.t.n} · 🍬 ${tr.good}`});
+function endTrain(abort){
+  if(!tr)return;const t=tr.t,good=tr.good,bad=tr.bad;tr=null;mode='';$('#treat').classList.remove('on');$('#mode').classList.remove('on');
+  if(abort){render();return say('Ладно, потом поучимся 😺')}
+  LS.set('pet-train',{d:dkey(Date.now()),n:trainToday()+1});
+  const okL=good>=3&&bad<=1,before=W.tr[t.id]||0;
+  if(okL){me.tr=me.tr||{};me.tr[t.id]=(me.tr[t.id]||0)+1}
+  record('train',t.id);W=world();
+  earn(okL?3:1,okL?'за занятие':'');
+  const now=W.tr[t.id]||0;
+  if(okL&&before<t.need&&now>=t.need){setTimeout(()=>{doTrick(t.id,true);toast(`🎓 ${W.pname} выучил «${t.n}»!`,3200)},600);moment('trick-'+t.id,`${W.pname} выучил «${t.n}»`,t.e)}
+  else if(okL)say(`Получилось! «${t.n}»: ${Math.min(now,t.need)} из ${t.need} 🎓`,2600);
+  else say(bad>1?'Ты хвалил не за то, я запутался 🙀':'Сегодня не очень вышло… давай ещё раз?',2600);
+  render();
+}
+
+/* ---------- cold ---------- */
+function checkSick(){
+  if(!me.p||!W.born||W.sick||W.walking)return;const now=Date.now();
+  if(now-W.born<12*H||W.sickTs&&now-W.sickTs<36*H)return;
+  if(W.s.c<15||W.s.f<8||W.litter>=100){me.ev.push({a:'sick',ts:now});me.lastTs=now;save();publish();W=world();render();setTimeout(()=>{say('Апчхи! 🤧 Кажется, я простыл…',3200);fxCat('🤧')},600)}
+}
+function giveMed(){
+  if(!W.sick)return;const mine=W.meds.filter(e=>e.p===me.p).slice(-1)[0];
+  if(mine&&Date.now()-mine.ts<3*H){const m=Math.ceil((mine.ts+3*H-Date.now())/60e3);return toast(`Ты уже давал${me.p===2?'а':''} лекарство. ${W.medBy.length<2?`Нужна доза от ${gen(3-me.p)}`:''}${W.medBy.length<2?' или ':''}следующая твоя через ${m>=60?Math.floor(m/60)+' ч ':''}${m%60} мин`)}
+  record('med');W=world();buzz('medium');fxCat('💊');
+  if(!W.sick){setFace('happy',2500);say('Я снова здоров! Спасибо, что лечили меня 💞',3200);earn(5,'за лечение');moment('cure1','Вылечили Пончика вместе','💊')}
+  else{setFace('eat',1200);say('Горьконько… 😖 Но уже лучше',2200);toast(`Теперь нужно лекарство от ${gen(3-me.p)}`,3000)}
+  render();
+}
+setInterval(()=>{if(W.sick&&!mode&&W.here&&document.visibilityState==='visible'&&Math.random()<.5){fxCat('🤧');say(['Апчхи!','Апчхи! 🤧','*шмыг*'][Math.random()*3|0],1400)}
+  else if(!mode&&W.here&&!W.sick&&!W.asleep&&W.learned.length&&Math.random()<.06){const t=W.learned[Math.random()*W.learned.length|0];say(`Смотрите, что умею! ${t.e}`,1800);doTrick(t.id,false)}},45e3);
+setTimeout(checkSick,4000);setInterval(checkSick,120e3);
+
+/* ---------- snowballs (live) ---------- */
+let sbg=null;
+function startSnow(){if(!mateOn())return toast(`${nameOf(3-me.p)} сейчас не в игре. Позови, и играйте вместе!`);if(mode)return;
+  const at=Date.now()+3000;live({t:'sbstart',at});beginSnow(at)}
+function beginSnow(start){
+  if(sbg)return;mode='snow';sbg={start,end:start+SB_SEC*1000,my:0,their:0,last:0,ph:Math.random()*6,sp:1.3};render();
+  const tg2=document.createElement('div');tg2.className='sbt';tg2.id='sbt';tg2.textContent=(3-me.p)===2?'👩🏻':'👱🏼‍♂️';$('#scene').appendChild(tg2);
+  $('#mode').classList.add('on');$('#mpg').style.width='0';say('Снежки! ⛄ Целься в '+(3-me.p===2?'Аню':'Макса'),2000);
+  const loop=()=>{if(!sbg)return;const now=Date.now(),t=(now-sbg.start)/1000;
+    sbg.tx=50+36*Math.sin(t*sbg.sp+sbg.ph)+6*Math.sin(t*3.1);tg2.style.left=sbg.tx+'%';
+    $('#mtxt').textContent=now<sbg.start?`Готовься… ${Math.ceil((sbg.start-now)/1000)}`:`Ты ${sbg.my} : ${sbg.their} ${nameOf(3-me.p)} · ${Math.max(0,Math.ceil((sbg.end-now)/1000))} с`;
+    $('#mpg').style.width=Math.min(100,Math.max(0,(now-sbg.start)/(SB_SEC*10)))+'%';
+    if(now>=sbg.end)return endSnow(false);requestAnimationFrame(loop)};loop();
+}
+$('#scene').addEventListener('pointerdown',e=>{if(mode!=='snow'||!sbg)return;e.stopPropagation();const now=Date.now();if(now<sbg.start||now-sbg.last<380)return;sbg.last=now;
+  const sc=$('#scene').getBoundingClientRect(),x=(e.clientX-sc.left)/sc.width*100;
+  const b=document.createElement('div');b.className='sbb';b.style.left=x+'%';b.style.top='92%';$('#scene').appendChild(b);buzz('light');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{b.style.top='12%';b.style.transform='scale(.7)'}));
+  setTimeout(()=>{b.remove();if(!sbg)return;
+    if(Math.random()<.12){animT('jump',450);fxCat('⚪');say('Поймал! Мой снежок 😹',1200);return}
+    if(Math.abs(sbg.tx-x)<11){sbg.my++;live({t:'sbhit',n:sbg.my});fx('💥',sc.left+sbg.tx/100*sc.width,sc.top+sc.height*.1);buzz('medium')}
+    else fx('❄️',sc.left+x/100*sc.width,sc.top+sc.height*.14)},450)},true);
+function sbHitMe(n){if(!sbg)return;sbg.their=Math.max(sbg.their,n);const sc=$('#scene'),d=document.createElement('div');d.className='sbsplash';d.textContent='❄️';d.style.left=(10+Math.random()*55)+'%';d.style.top=(20+Math.random()*40)+'%';sc.appendChild(d);setTimeout(()=>d.remove(),1150);buzz('heavy')}
+function endSnow(abort,txt){
+  if(!sbg)return;const g=sbg;sbg=null;mode='';$('#sbt')&&$('#sbt').remove();document.querySelectorAll('.sbb').forEach(x=>x.remove());$('#mode').classList.remove('on');
+  if(abort&&g.my===0){render();return say('Поиграем в снежки потом ⛄')}
+  live({t:'sbend',n:g.my});
+  setTimeout(()=>{
+    const k='pet-sb-'+dkey(Date.now()),c=+(LS.get(k)||0),st=Math.max(0,Math.min(30-c,g.my+(g.my>0?2:0)));LS.set(k,c+st);
+    record('play','snowball');moment('snow1','Первая битва снежками','⛄');
+    const o=nameOf(3-me.p),res=g.my>g.their?'Ты победил'+(me.p===2?'а':'')+'! 🏆':g.my<g.their?`Победил${3-me.p===2?'а':''} ${o}!`:'Ничья! Пончик доволен 😸';
+    modal(`<h2>Снежки ⛄</h2><p style="font:800 30px Comfortaa,sans-serif;text-align:center;margin:10px 0">${g.my} : ${g.their}</p><p style="text-align:center;font-weight:800">${txt?esc(txt)+'. ':''}${res}</p><p style="font:800 24px Comfortaa,sans-serif;color:var(--gold);text-align:center;margin:12px 0">+${st} ⭐</p><button class="btn" data-game="snowball">Ещё раунд</button><button class="btn ghost" data-close>Хватит</button>`);
+    if(st){me.earned=(me.earned||0)+st;save();publish();W=world();render()}
+  },900);
+}
+
 /* ---------- winter: snowflakes ---------- */
 function nyChip(){const d=new Date(),y=d.getMonth()===11?d.getFullYear()+1:d.getFullYear(),n=Math.ceil((new Date(y,0,1)-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
   return d.getMonth()===0?(d.getDate()<=2?'🎆 С Новым годом!':'🎄 Новогодние каникулы'):n===1?'🎄 Сегодня Новый год!':`🎄 До Нового года <b>${n}</b> ${plural(n,'день','дня','дней')}`}
@@ -952,6 +1079,10 @@ function onLive(o){
   if(o.t==='ball'){startCatchBall(o.n||0);return}
   if(o.t==='miss'){if(rally){endRally(`${nameOf(o.p)} не поймал${o.p===2?'а':''}. Серия: ${o.n}`)}return}
   if(o.t==='stop'){if(rally)endRally('Игра закончилась')}
+  if(o.t==='sbstart'){if(mode&&mode!=='snow')return;closeModal();toast(`${nameOf(o.p)} зовёт в снежки! ⛄`);beginSnow(Date.now()+Math.max(0,(o.at||0)-(o.ts||0)));return}
+  if(o.t==='sbhit'){sbHitMe(o.n||0);return}
+  if(o.t==='sbend'){if(sbg)sbg.their=Math.max(sbg.their,o.n||0);return}
+  if(o.t==='sbstop'){if(sbg)endSnow(false,'Снежки закончились');return}
 }
 function startRally(){if(!mateOn())return toast(`${nameOf(3-me.p)} сейчас не в игре. Позови, и играйте вместе!`);
   rally={n:0,hold:true};mode='rally';render();$('#mode').classList.add('on');$('#mtxt').textContent='Кидай клубок: нажми на него!';$('#mpg').style.width='0';
