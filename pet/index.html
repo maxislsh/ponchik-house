@@ -821,7 +821,7 @@ document.addEventListener('click',e=>{
     <button class="btn ghost" data-a="setup">Игрок, имя и код комнаты</button>
     <button class="btn ghost" data-a="rename">Переименовать котика</button>
     <button class="btn ghost" data-a="invite">Позвать ${me.p===2?'Макса':'Аню'}</button>
-    <button class="btn ghost" data-a="house">🏠 Домик Пончика</button><button class="btn ghost" data-a="advent">🎄 Адвент-календарь</button><button class="btn ghost" data-a="city">🏙️ Наш город</button><p class="muted" style="text-align:center;margin:12px 0 0">версия 13</p>`);
+    <button class="btn ghost" data-a="house">🏠 Домик Пончика</button><button class="btn ghost" data-a="advent">🎄 Адвент-календарь</button><button class="btn ghost" data-a="city">🏙️ Наш город</button><button class="btn ghost" data-a="year">🗺 Карта нашего года</button><p class="muted" style="text-align:center;margin:12px 0 0">версия 14</p>`);
   const a=b.dataset.a;
   if(b.dataset.food)return feed(b.dataset.food);
   if(b.dataset.wg)return putOn(b.dataset.wg,b.dataset.wi,b.dataset.lv,b.dataset.sn);
@@ -882,6 +882,7 @@ document.addEventListener('click',e=>{
   if(a==='house'){location.href='../'+location.search;return}
   if(a==='advent'){location.href='../advent/';return}
   if(a==='city'){location.href='../city/';return}
+  if(a==='year'){location.href='../year/'+location.search;return}
   if(a==='rename')return modal(`<h2>Имя котика</h2><input id="pnm" maxlength="14" autocomplete="off"><button class="btn" data-a="savename">Сохранить</button>`,()=>{$('#pnm').value=W.pname});
   if(a==='savename'){const v=$('#pnm').value.trim();if(v){me.pname={v,ts:Date.now()};save();publish();W=world();render()}closeModal();return}
   if(a==='help')return modal(`<h2>Как играть</h2>
