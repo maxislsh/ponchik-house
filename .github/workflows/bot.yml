@@ -33,6 +33,7 @@ jobs:
         run: |
           end=$((SECONDS + 20400))
           while [ $SECONDS -lt $end ]; do
+            git fetch -q origin main && git checkout -q FETCH_HEAD -- notify.mjs || echo "no update"
             timeout 120 node notify.mjs || echo "run failed"
             sleep 300
           done
