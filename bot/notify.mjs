@@ -102,9 +102,12 @@ for (const r of Object.values(rooms)) {
         await send(other.tg, `${name(q)} ${parts.join(', ')} 💞`);
       }
       if (sendNew) { const k = { kiss: ['поцелуй', '💋'], hug: ['обнимашку', '🤗'], purr: ['мурчание', '🐾'] }[o.send.k] || ['привет', '💗']; await send(other.tg, `${k[1]} ${name(q)} передал${isM(q) ? '' : 'а'} тебе ${k[0]} через ${pname === 'Пончик' ? 'Пончика' : 'котика'}!`, 'Открыть и ответить'); }
+      const hideNew = o.hide && o.hide.id && o.hide.ts > ((B.seenHide || {})[q] || (first ? now : 0)) && !(other.found || []).includes(o.hide.id);
+      if (hideNew) await send(other.tg, `🎁 ${name(q)} спрятал${isM(q) ? '' : 'а'} для тебя секретик в комнате у ${pname === 'Пончик' ? 'Пончика' : 'котика'}. Найдёшь? ${pname} будет подсказывать «тепло» и «холодно».`, 'Искать секретик 🔍');
       if (noteNew) await send(other.tg, `✉️ ${pname} принёс записку от ${q === 1 ? 'Макса' : 'Ани'}. Открой, чтобы прочитать.`);
     }
     B.seenEv[q] = maxTs;
+    if (o.hide && o.hide.ts) { B.seenHide = B.seenHide || {}; B.seenHide[q] = Math.max(B.seenHide[q] || 0, o.hide.ts); }
     if (o.send && o.send.ts) B.seenSend[q] = Math.max(B.seenSend[q] || 0, o.send.ts);
     if (o.note && o.note.ts) B.seenNote[q] = Math.max(B.seenNote[q] || 0, o.note.ts);
   }
@@ -151,6 +154,34 @@ for (const r of Object.values(rooms)) {
   const wk = ev.filter(e => e.a === 'walk').slice(-1)[0];
   if (wk && now - wk.ts >= 2 * H && now - wk.ts < 6 * H && due('walk-' + wk.ts, 7 * 24 * H)) { mark('walk-' + wk.ts); await toAll2(`📮 ${pname} вернулся с прогулки и принёс открытку!`, 'Открыть открытку 📮'); }
   if (hr === 22 && !asleep && due('bed-' + today, 20 * H)) { mark('bed-' + today); await toAll2(`🌙 Уже 22:00. Пора укладывать ${acc} спать.`); }
+  // our dates
+  {
+    const [Y, M, D] = today.split('-').map(Number), yrs = Y - 2026, mo = (Y - 2026) * 12 + M - 7;
+    const bornT = Math.min(...ps.map(o => o.born || Infinity)), bd = isFinite(bornT) ? new Date(bornT + tz * 6e4) : null;
+    const bm = bd ? (Y - bd.getUTCFullYear()) * 12 + M - 1 - bd.getUTCMonth() : 0;
+    let pt = null;
+    if (md === '07-22' && yrs > 0) pt = `💞 Сегодня ${yrs} ${yrs === 1 ? 'год' : yrs < 5 ? 'года' : 'лет'}, как вы познакомились в Progress Web! ${pname} устроил праздник, загляните.`;
+    else if (md === '12-05' && yrs > 0) pt = `💋 Сегодня день вашего первого поцелуя! ${pname} приготовил праздник.`;
+    else if (D === 22 && mo > 0) pt = `🎉 Сегодня ${mo} ${mo % 10 === 1 && mo % 100 !== 11 ? 'месяц' : [2, 3, 4].includes(mo % 10) && ![12, 13, 14].includes(mo % 100) ? 'месяца' : 'месяцев'}, как вы познакомились! ${pname} надул шарики и ждёт вас с тортиком.`;
+    else if (bd && bm > 0 && D === bd.getUTCDate()) pt = `🎂 Сегодня ${pname} живёт с вами уже ${bm} ${bm % 10 === 1 && bm % 100 !== 11 ? 'месяц' : [2, 3, 4].includes(bm % 10) && ![12, 13, 14].includes(bm % 100) ? 'месяца' : 'месяцев'}! У него праздник.`;
+    if (pt && hr >= 10 && hr < 22 && due('party-' + today, 20 * H)) { mark('party-' + today); for (const o of chats) await send(o.tg, pt, 'На праздник 🎈'); }
+  }
+  // weekly summary: Sunday evening
+  if (new Date(Date.parse(today + 'T12:00:00Z')).getUTCDay() === 0 && hr >= 19 && hr < 22 && due('week-' + today, 5 * 24 * H)) {
+    mark('week-' + today);
+    const snap = B.wsnap || null, K = [['feed', '🍽️'], ['play', '🎮'], ['pet', '💗'], ['wash', '🫧'], ['train', '🎓'], ['walk', '🚶']];
+    const lines = [1, 2].filter(p => r.players[p]).map(p => { const c = r.players[p].cnt || {}, o = (snap && snap[p]) || {}; return `${name(p)}: ` + K.map(([k, e]) => `${e} ${Math.max(0, (c[k] || 0) - (snap ? (o[k] || 0) : 0))}`).join(' · '); });
+    const alb = ps.flatMap(o => o.album || []).filter(m => m.ts > now - 7 * 24 * H).sort((a, b) => b.ts - a.ts);
+    const dream = ps.flatMap(o => o.dreams || []).some(d => d.ts > now - 7 * 24 * H);
+    const snowW = ps.reduce((a, o) => a + ((o.cnt || {}).snow || 0) - (snap && snap[o.p] ? (snap[o.p].snow || 0) : 0), 0);
+    let msg = `📊 Неделя ${pname === 'Пончик' ? 'Пончика' : 'котика'}${snap ? '' : ' (за всё время)'}\n\n${lines.join('\n')}`;
+    if (snowW > 0) msg += `\n❄️ Снежинок поймали: ${snowW}`;
+    if (alb.length) msg += `\n\n📸 Моменты недели: ${alb.slice(0, 3).map(m => (m.e || '') + ' ' + m.t).join(', ')}`;
+    msg += dream ? '\n💭 Мечту недели исполнили ✅' : '\n💭 Мечту этой недели не успели, завтра будет новая';
+    msg += `\n\nСпасибо, что заботитесь обо мне! Ваш ${pname} 🐾`;
+    B.wsnap = {}; for (const o of ps) B.wsnap[o.p] = Object.assign({}, o.cnt || {});
+    for (const o of chats) await send(o.tg, msg, 'Открыть котика');
+  }
   if (md === '12-31' && hr >= 12 && due('ny-' + today, 20 * H)) { mark('ny-' + today); await toAll2('🎄 Под ёлкой у Пончика появились подарки и письмо для тебя!', 'Открыть подарок 🎁'); }
   for (const k in B.sent) if (now - B.sent[k] > 7 * 24 * H) delete B.sent[k];
   if (!DRY) await pub(ROOT + r.code + '/bot', B);
