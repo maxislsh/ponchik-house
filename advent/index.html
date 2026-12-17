@@ -128,6 +128,28 @@ canvas.play{display:block;width:100%;height:340px;border-radius:14px;touch-actio
 @keyframes sn{to{transform:translate(var(--dx),105vh)}}
 .setup{background:var(--bg2);border-radius:22px;padding:18px 16px;margin-top:10px}
 .setup label{display:block;font-weight:800;margin:12px 0 6px;color:var(--soft);font-size:14px}
+/* new year's night */
+.nyb{background:linear-gradient(160deg,#3b2a63,#5a2f63);border:1px solid var(--gold);border-radius:22px;padding:14px;margin-bottom:12px}
+.nyb h3{font-size:19px;color:var(--gold)}
+.clock{font:700 48px/1 Comfortaa,sans-serif;color:#fff;margin:10px 0 4px;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(255,200,87,.5)}
+.nyb .p{font-size:14px}
+.nyb textarea{min-height:64px;margin-bottom:8px}
+#fx{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 50% 80%,#2a1850,#07040f);display:none;touch-action:none}
+#fx.on{display:block}
+#fx canvas{position:absolute;inset:0;width:100%;height:100%}
+.fxt{position:absolute;left:0;right:0;top:26%;text-align:center;pointer-events:none;padding:0 20px}
+.fxt b{display:block;font:700 112px/1 Comfortaa,sans-serif;color:#fff;text-shadow:0 0 30px var(--gold);font-variant-numeric:tabular-nums}
+.fxt span{display:block;margin-top:14px;font:700 23px/1.25 Comfortaa,sans-serif;color:var(--gold);text-wrap:balance}
+.fxt.pop b{animation:pop .9s ease-out}
+@keyframes pop{from{transform:scale(1.6);opacity:0}}
+.fxb{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;gap:8px}
+.fxb .btn{flex:1}
+.ncard{background:linear-gradient(170deg,#fff7ea,#ffe9d0);color:#3b2540;border-radius:20px;padding:14px 14px 16px;text-align:center}
+.ncard img{width:100%;border-radius:14px;display:block;margin-bottom:12px}
+.ncard h2{font-size:25px;color:#c2447a;margin-bottom:10px}
+.ncard .ln{background:#fff;border-radius:14px;padding:10px 12px;margin:0 0 8px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+.ncard .ln b{display:block;font-size:13px;color:#c98a2b}
+.ncard .sig{font-weight:800;margin-top:10px}
 @media (prefers-reduced-motion:reduce){#sky,.tw,.win.ready{animation:none!important}#sky{display:none}}
 </style>
 </head>
@@ -136,6 +158,7 @@ canvas.play{display:block;width:100%;height:340px;border-radius:14px;touch-actio
 <div class="wrap" id="app"></div>
 <div id="modal" role="dialog" aria-modal="true"><div id="mc"></div></div>
 <div id="toast" role="status"></div>
+<div id="fx" aria-live="polite"><canvas id="fxc"></canvas><div class="fxt" id="fxt"></div><div class="fxb" id="fxb"></div></div>
 <script>
 {
 /* ================= content ================= */
@@ -193,7 +216,8 @@ const tg=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.Web
 const buzz=(k='light')=>{try{tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred(k)}catch(e){}};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const qs=new URLSearchParams(location.search);
-const now=()=>{const o=qs.get('now');return o?new Date(o+'T12:00:00'):new Date()};
+const OFF=(()=>{const o=qs.get('now');if(!o)return 0;const d=new Date(o.includes('T')?o:o+'T12:00:00');return isNaN(d)?0:d-Date.now()})();
+const now=()=>new Date(Date.now()+OFF);
 const YEAR=2026;
 function dayOpen(d){const n=now();if(n.getFullYear()>YEAR)return true;if(n.getFullYear()<YEAR||n.getMonth()<11)return false;return n.getDate()>=d}
 function todayNum(){const n=now();return n.getFullYear()===YEAR&&n.getMonth()===11?n.getDate():0}
@@ -231,11 +255,13 @@ function connect(){
   mq.on('close',status);mq.on('offline',status);
   mq.on('message',(topic,buf)=>{
     let o;try{o=JSON.parse(buf.toString())}catch(e){return}
+    if(topic===base+'live'){if(o&&o.p!==me.p&&Date.now()-(o.ts||0)<20e3&&o.k==='boom')boom(o.p);return}
     const p=+topic.slice(base.length);if(!o||!(p===1||p===2))return;
     if(p===me.p){if(o.id!==me.id)mergeMine(o);return}
     const prev=mate;mate=o;mateSeen=o.ts||0;
     if(prev&&prev.ts){
       for(const d in (o.ans||{}))if(!(prev.ans||{})[d]&&DAYS[d])toast(`${NAMES[p]} ${p===2?'ответила':'ответил'} на окошко ${d} ✍️`);
+      if((o.ans||{}).ny&&!(prev.ans||{}).ny)toast(`${NAMES[p]} ${p===2?'написала':'написал'} строчку в новогоднюю открытку 💌`);
       for(const d in (o.used||{}))if(!(prev.used||{})[d])toast(`${NAMES[p]} ${p===2?'использовала':'использовал'} купон: ${couponText(d)} 🎟️`);
       for(const d in (o.done||{}))if(!(prev.done||{})[d]&&!me.done[d])toast(`${NAMES[p]} ${p===2?'повесила':'повесил'} игрушку на ёлку 🎄`);
     }
@@ -267,7 +293,7 @@ function treeSVG(){
    <rect x="46" y="242" width="22" height="16" rx="3" fill="#8fb6ff"/><rect x="54" y="242" width="5" height="16" fill="#fff"/>
   </svg>`}
 function render(){
-  const app=$('#app');
+  const app=$('#app');const dr=$('#nyt');if(dr&&document.activeElement===dr)return;const draft=dr?dr.value:null;
   if(!me.p||!me.code){app.innerHTML=setupHTML();bindSetup();return}
   const td=todayNum(),left=daysLeft(),dc=doneCount();
   let g='';
@@ -276,11 +302,12 @@ function render(){
     g+=`<button class="${cls}" data-d="${d}" style="--c1:${d===31?'#ffc857':c[0]};--c2:${d===31?'#ff6b8b':c[1]}" aria-label="${d} декабря${!open?', ещё закрыто':dn?', открыто':''}">${!dn?'<span class="snow"></span>':''}<span class="n">${d===31&&!dn?'31 · Новый год':d}</span>${dn?`<span class="em">${DAYS[d].e}</span>`:!open?'<span class="ic">🔒</span>':md?`<span class="ic" title="${NAMES[other()]} уже здесь">💌</span>`:''}</button>`});
   app.innerHTML=`
    <div class="top"><div class="t"><h1>Адвент-календарь</h1><div class="st" id="st"></div></div><button class="menu" id="mn">☰</button></div>
-   <div class="hero">${treeSVG()}<div class="cd">${left>0?`<b>${left}</b><span>${plural(left,'день','дня','дней')} до Нового года</span>`:`<b>🎆</b><span>С Новым годом!</span>`}
+   <div class="hero">${treeSVG()}<div class="cd">${nyPhase()==='eve'?`<b>🥂</b><span>Сегодня Новый год!</span>`:left>0?`<b>${left}</b><span>${plural(left,'день','дня','дней')} до Нового года</span>`:`<b>🎆</b><span>С Новым годом!</span>`}
      <div class="prog">На ёлке ${dc} из 31<div class="bar"><i style="width:${dc/31*100}%"></i></div></div></div></div>
+   ${nyBlock()}
    <div class="grid">${g}</div>
    <p class="hint">Каждый день открывается новое окошко. Прошедшие дни можно открыть сразу. За каждое окошко на ёлке появляется игрушка.</p>`;
-  status();
+  status();bindNY();if(draft&&$('#nyt'))$('#nyt').value=draft;
   $('#mn').onclick=openMenu;
   app.querySelectorAll('.win').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;
     if(!dayOpen(d)){buzz('rigid');const n=d-todayNum();toast(n>0?`Окошко ${d} откроется через ${n} ${plural(n,'день','дня','дней')} 🔒`:'Ещё рано 🔒');return}
@@ -502,6 +529,71 @@ const GAMES={
   cv.addEventListener('pointerdown',e=>{e.preventDefault();if(!running||fly||thrown>=N)return;thrown++;$('#th').textContent=N-thrown;msg='';fly={x:W/2,y:H-40,t:0};buzz()});
   raf=requestAnimationFrame(loop);gameStop=()=>{running=false;cancelAnimationFrame(raf)}}
 };
+
+/* ================= new year's night ================= */
+const NY=new Date(YEAR+1,0,1).getTime();
+function nyPhase(){const t=now().getTime();if(t>=NY)return t<NY+31*864e5?'ny':'off';const n=now();return n.getFullYear()===YEAR&&n.getMonth()===11&&n.getDate()===31?'eve':'off'}
+const two=n=>String(n).padStart(2,'0');
+function clockText(){const r=Math.max(0,NY-now().getTime());const s=Math.ceil(r/1000);return two(Math.floor(s/3600))+':'+two(Math.floor(s/60)%60)+':'+two(s%60)}
+function nyBlock(){const ph=nyPhase();if(ph==='off')return '';
+  const mine=me.ans.ny,their=(mate.ans||{}).ny,o=other(),O=NAMES[o];
+  if(ph==='eve')return `<div class="nyb"><h3>🥂 Новогодняя ночь</h3><div class="clock" id="clk">${clockText()}</div>
+   <p class="p soft" style="margin:0 0 12px">до полуночи. Ровно в 00:00 у вас обоих начнётся салют и откроется общая открытка. Держите календарь открытым!</p>
+   ${mine&&!nyEdit?`<p class="p">✍️ Твоя строчка уже в открытке. <button class="btn ghost" id="nyed" style="min-height:32px;padding:0 10px;font-size:13px">Изменить</button></p>`:
+    `<textarea id="nyt" maxlength="300" placeholder="Строчка для ${O==='Аня'?'Ани':'Макса'} в открытку. Прочитаете в полночь">${esc(mine?mine.t:'')}</textarea><button class="btn" id="nys" style="width:100%;margin-bottom:10px">Положить в открытку</button>`}
+   <p class="p soft" style="margin:0 0 10px">${their?`💌 ${O} уже ${o===2?'написала':'написал'} свою строчку.`:`${O} пока не ${o===2?'написала':'написал'} строчку.`}</p>
+   <button class="btn rose" id="boom" style="width:100%">Запустить салют вдвоём 💥</button></div>`;
+  return `<div class="nyb"><h3>🎆 С Новым 2027 годом!</h3><p class="p soft" style="margin:6px 0 12px">Открытка от вас двоих уже открыта.</p>
+   <div class="row"><button class="btn" id="nyc">Открытка 💌</button><button class="btn rose" id="boom">Салют 💥</button></div></div>`}
+let nyEdit=false;
+function bindNY(){
+  const e=$('#nyed');if(e)e.onclick=()=>{nyEdit=true;render()};
+  const sv=$('#nys');if(sv)sv.onclick=()=>{const t=$('#nyt').value.trim();if(!t)return toast('Напиши хоть пару слов 🙂');me.ans.ny={t,ts:Date.now()};nyEdit=false;save();publish();toast('Строчка в открытке 💌');buzz('medium');render()};
+  const b=$('#boom');if(b)b.onclick=()=>{buzz('heavy');if(mq&&mq.connected){try{mq.publish(mq.base+'live',JSON.stringify({p:me.p,k:'boom',ts:Date.now()}),{qos:0,retain:false})}catch(e){}}boom(me.p)};
+  const c=$('#nyc');if(c)c.onclick=nyCard;
+}
+function nyCard(){const lines=[1,2].map(p=>{const a=(p===me.p?me.ans:(mate.ans||{})).ny;return `<div class="ln"><b>${NAMES[p]}</b>${a?esc(a.t):'<i style="opacity:.6">без слов, но с поцелуем 💋</i>'}</div>`}).join('');
+  closeFx();
+  modal(`<div class="ncard">${PHOTO?`<img src="${PHOTO}" alt="Макс и Аня">`:''}<h2>С Новым 2027 годом!</h2>${lines}
+   <p style="margin:12px 0 0">Пусть этот год будет таким же тёплым, как наш декабрь. Вместе.</p><div class="sig">Макс, Аня и Пончик 🐾</div></div>
+   <p class="soft" style="text-align:center;font-size:13px;margin:12px 0 0">А теперь купон из окошка 31 😉</p>`)}
+/* fireworks */
+let fx={on:false,parts:[],until:0,raf:0,next:0,W:0,H:0,c:null};
+const FXC=['#ff6b8b','#ffc857','#7ed6b2','#8fb6ff','#c79bff','#ffffff','#ffb36b'];
+function fxStart(ms){const cv=$('#fxc');$('#fx').classList.add('on');fx.on=true;fx.until=Math.max(fx.until,performance.now()+ms);
+  const k=Math.min(2,window.devicePixelRatio||1);fx.W=innerWidth;fx.H=innerHeight;cv.width=fx.W*k;cv.height=fx.H*k;fx.c=cv.getContext('2d');fx.c.setTransform(k,0,0,k,0,0);
+  if(!fx.raf){fx.last=performance.now();fx.raf=requestAnimationFrame(fxLoop)}}
+function rocket(x){fx.parts.push({x:x??fx.W*(.15+Math.random()*.7),y:fx.H,vx:(Math.random()-.5)*40,vy:-(fx.H*.9+Math.random()*fx.H*.35),r:1,life:0,max:.8+Math.random()*.35,col:'#fff',rk:true})}
+function burst(x,y){const col=FXC[Math.random()*FXC.length|0],col2=FXC[Math.random()*FXC.length|0],n=70,sp=120+Math.random()*120,heart=Math.random()<.25;
+  for(let i=0;i<n;i++){const a=i/n*Math.PI*2;let vx,vy;if(heart){const t=a;vx=16*Math.sin(t)**3;vy=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));vx*=sp/16;vy*=sp/16}else{const v=sp*(.55+Math.random()*.45);vx=Math.cos(a)*v;vy=Math.sin(a)*v}
+   fx.parts.push({x,y,vx,vy,r:2.2,life:0,max:1.3+Math.random()*.7,col:i%3?col:col2})}}
+function fxLoop(t){const dt=Math.min(.05,(t-fx.last)/1000);fx.last=t;const c=fx.c;
+  c.globalCompositeOperation='destination-out';c.fillStyle='rgba(0,0,0,.22)';c.fillRect(0,0,fx.W,fx.H);c.globalCompositeOperation='lighter';
+  if(t<fx.until&&t>fx.next){rocket();fx.next=t+250+Math.random()*450}
+  const keep=[];for(const p of fx.parts){p.life+=dt;if(p.rk){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=fx.H*1.1*dt;if(p.vy>-40||p.life>p.max){burst(p.x,p.y);buzz('light');continue}}
+   else{p.vx*=.985;p.vy*=.985;p.vy+=60*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.life>p.max)continue}
+   const a=p.rk?1:Math.max(0,1-p.life/p.max);c.globalAlpha=a;c.fillStyle=p.col;c.beginPath();c.arc(p.x,p.y,p.rk?2.4:p.r,0,7);c.fill();keep.push(p)}
+  c.globalAlpha=1;fx.parts=keep;
+  if(fx.on&&(t<fx.until||fx.parts.length))fx.raf=requestAnimationFrame(fxLoop);else fx.raf=0}
+function fxShow(top,sub,btns){const tx=$('#fxt');tx.innerHTML=(top?`<b>${top}</b>`:'')+(sub?`<span>${sub}</span>`:'');tx.classList.remove('pop');void tx.offsetWidth;tx.classList.add('pop');$('#fxb').innerHTML=btns||''}
+function closeFx(){fx.on=false;fx.parts=[];$('#fx').classList.remove('on');countdownOn=false}
+let countdownOn=false;
+function midnight(){LS.set('adv-ny-shown',1);countdownOn=false;fxStart(30000);rocket(fx.W*.3);rocket(fx.W*.7);buzz('heavy');
+  fxShow('2027','С Новым годом, Макс и Аня! 🥂',`<button class="btn" id="fxcard">Открытка 💌</button><button class="btn ghost" id="fxmore">Ещё салют 💥</button>`);
+  $('#fxcard').onclick=nyCard;$('#fxmore').onclick=()=>{$('#boom')?$('#boom').click():(fxStart(6000),rocket())};render()}
+function boom(p){if(countdownOn)return;fxStart(7000);rocket();rocket();
+  fxShow('',p===me.p?'Салют! 💥':`${NAMES[p]} ${p===2?'запустила':'запустил'} салют для тебя! 💥`,`<button class="btn ghost" id="fxx">Закрыть</button>`);$('#fxx').onclick=closeFx}
+$('#fx').addEventListener('pointerdown',e=>{if(fx.on&&!e.target.closest('button')){const r=$('#fxc').getBoundingClientRect();burst(e.clientX-r.left,e.clientY-r.top);buzz()}});
+let lastPh=nyPhase();
+setInterval(()=>{const ph=nyPhase();const ck=$('#clk');if(ck)ck.textContent=clockText();
+  if(ph==='eve'){const left=NY-now().getTime();
+    if(left<=10500&&!countdownOn&&document.visibilityState==='visible'){countdownOn=true;closeModal&&$('#modal').classList.remove('on');fxStart(0);$('#fxb').innerHTML=''}
+    if(countdownOn){const s=Math.max(1,Math.ceil(left/1000));const tx=$('#fxt');const cur=tx.querySelector('b');if(!cur||cur.textContent!=String(s)){fxShow(String(s),'Загадывайте желание… ✨');buzz('rigid')}}}
+  if(lastPh==='eve'&&ph==='ny'){lastPh=ph;midnight();return}
+  if(ph!==lastPh){lastPh=ph;render()}
+},200);
+// opened after midnight for the first time on 1 January: show the moment once
+setTimeout(()=>{if(nyPhase()==='ny'&&!LS.get('adv-ny-shown')&&me.p&&me.code&&now().getTime()<NY+864e5)midnight()},600);
 
 /* ================= start ================= */
 (function sky(){const s=$('#sky');for(let i=0;i<22;i++){const e=document.createElement('i');e.textContent='❄';e.style.left=Math.random()*100+'vw';e.style.fontSize=(8+Math.random()*12)+'px';e.style.animationDuration=(9+Math.random()*12)+'s';e.style.animationDelay=(-Math.random()*20)+'s';e.style.setProperty('--dx',(Math.random()*40-20)+'px');s.appendChild(e)}})();
