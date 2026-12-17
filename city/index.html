@@ -126,6 +126,20 @@ textarea{min-height:90px;resize:vertical}
 .mates{display:flex;gap:12px;font-size:13px;margin:0 0 12px}.mates i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .snow i{position:absolute;top:-10px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.8;animation:sn linear infinite}
+.snow i.pt{width:7px;height:5px;border-radius:60% 0;background:#ffc0d6}
+.snow i.lf{width:auto;height:auto;background:none;font-size:13px;font-style:normal;opacity:.9}
+.snow i.ff{width:4px;height:4px;background:#ffe680;box-shadow:0 0 8px 2px #ffe680aa;animation:ff ease-in-out infinite alternate}
+@keyframes ff{to{transform:translate(26px,-40px);opacity:.2}}
+#av1,#av2{transition:transform .36s linear}
+.ordchip{position:absolute;left:8px;top:8px;border:0;border-radius:14px;background:rgba(42,28,59,.86);color:#fff;font:800 14px Nunito,sans-serif;padding:8px 12px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.ordchip b{background:#ff6b8b;border-radius:999px;padding:0 7px;font-size:12px}
+.zoom button.on{background:#ffc857;color:#2a1c3b}
+.ord{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start}
+.ord .who{font-size:30px;line-height:1;margin:0}
+.ord h3{font:800 15px Nunito,sans-serif;margin:0 0 2px}
+.ord p{margin:0 0 6px;font-size:15px}
+.ord .r{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font:800 13px Nunito,sans-serif}
+.ord .btn{min-height:38px;font-size:14px;padding:0 12px}
 @keyframes sn{to{transform:translate(20px,110vh)}}
 @media (prefers-reduced-motion:reduce){.bob,.hl,.wave,.snow i{animation:none}#cat{transition:none}}
 </style>
@@ -135,7 +149,7 @@ textarea{min-height:90px;resize:vertical}
 <div id="modal"><div id="mc"></div></div>
 <div id="toast"></div>
 <script>
-const APP_VER=4; // bump on every publish: open pages reload themselves, the bot link stays the same
+const APP_VER=5; // bump on every publish: open pages reload themselves, the bot link stays the same
 (function selfUpdate(){
   const check=()=>fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const APP_VER=(\d+)/);
     if(m&&+m[1]>APP_VER){const q=new URLSearchParams(location.search);q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString())}}).catch(()=>{});
@@ -185,7 +199,6 @@ const CAT=[
  {k:'road',g:'nat',n:'Дорожка',e:'🪨',cost:{b:1},c:0,L:1,flat:1,top:0,walk:1},
  {k:'lamp',g:'nat',n:'Фонарь',e:'🏮',cost:{b:1,w:1,h:1},c:2,L:1,top:40},
  {k:'bench',g:'nat',n:'Лавочка',e:'🪑',cost:{w:2,h:1},c:2,L:1,top:16},
- {k:'snowman',g:'nat',n:'Снеговик',e:'⛄',cost:{h:2},c:3,L:1,top:34},
  {k:'pond',g:'nat',n:'Пруд с утками',e:'🦆',cost:{b:2,f:2,h:1},c:4,L:2,flat:1,top:8},
  {k:'fountain',g:'nat',n:'Фонтан',e:'⛲',cost:{b:4,f:2,h:2},c:6,L:2,top:34},
  {k:'sakura',g:'nat',n:'Сакура',e:'🌸',cost:{f:4,h:2},c:5,L:3,top:42},
@@ -204,6 +217,18 @@ const CAT=[
  {k:'wheel',g:'big',n:'Колесо обозрения',e:'🎡',cost:{b:6,w:8,h:6},c:15,L:4,top:92},
  {k:'lighthouse',g:'big',n:'Маяк',e:'🗼',cost:{b:8,w:3,h:5},c:14,L:5,top:96},
  {k:'castle',g:'big',n:'Замок любви',e:'🏰',cost:{b:15,w:8,f:6,h:10},c:30,L:6,top:84},
+ {k:'snowman',g:'season',sea:'w',n:'Снеговик',e:'⛄',cost:{h:2},c:3,L:1,top:34},
+ {k:'slide',g:'season',sea:'w',n:'Ледяная горка',e:'🛷',cost:{b:3,w:3,h:2},c:5,L:1,top:40},
+ {k:'tulips',g:'season',sea:'sp',n:'Тюльпаны',e:'🌷',cost:{f:3,h:1},c:3,L:1,flat:1,top:10},
+ {k:'birdhouse',g:'season',sea:'sp',n:'Скворечник',e:'🐦',cost:{w:2,h:1},c:3,L:1,top:40},
+ {k:'beach',g:'season',sea:'su',n:'Пляжик',e:'🏖️',cost:{f:2,h:3},c:5,L:1,flat:1,top:30},
+ {k:'icecream',g:'season',sea:'su',n:'Киоск мороженого',e:'🍦',cost:{b:2,w:3,h:2},c:5,L:1,top:40},
+ {k:'pumpkins',g:'season',sea:'a',n:'Тыквенная грядка',e:'🎃',cost:{f:3,h:1},c:3,L:1,flat:1,top:10},
+ {k:'appletree',g:'season',sea:'a',n:'Яблоня',e:'🍎',cost:{w:1,f:3},c:4,L:1,top:42},
+ {k:'blossom',g:'goal',n:'Сакуровая аллея',e:'🌸',cost:{},c:20,L:99,top:50},
+ {k:'pier',g:'goal',n:'Пирс с лодочками',e:'⛵',cost:{},c:20,L:99,top:40},
+ {k:'aircinema',g:'goal',n:'Кино под открытым небом',e:'🎞️',cost:{},c:20,L:99,top:56},
+ {k:'fair',g:'goal',n:'Ярмарка урожая',e:'🎪',cost:{},c:20,L:99,top:50},
  {k:'rink',g:'goal',n:'Каток с огоньками',e:'⛸️',cost:{},c:20,L:99,top:34},
  {k:'bigtree',g:'goal',n:'Большая ёлка на площади',e:'🎄',cost:{},c:20,L:99,top:84},
  {k:'fireworks',g:'goal',n:'Сцена с новогодним салютом',e:'🎆',cost:{},c:20,L:99,top:90},
@@ -213,20 +238,54 @@ const CAT=[
  {k:'sign',g:'x',n:'Табличка «Наш город»',e:'🪧',cost:{},c:0,L:99,top:30},
 ];
 const CK={};CAT.forEach(c=>CK[c.k]=c);
-const GROUPS=[['ours','📍 Наши места'],['nat','🌳 Природа'],['bld','🏠 Дома'],['prod','🪚 Доход'],['big','🎡 Чудеса']];
+const GROUPS=[['season','🍂 Сезон'],['ours','📍 Наши места'],['nat','🌳 Природа'],['bld','🏠 Дома'],['prod','🪚 Доход'],['big','🎡 Чудеса']];
 const INIT=[['tree',0,0],['pine',1,0],['tree',0,1],['bush',4,0],['pine',0,4],['flowers',4,4],['sign',2,2]].map((a,n)=>({id:'init'+n,k:a[0],i:a[1],j:a[2],by:0,t:1,ts:1}));
 
 /* ================= state ================= */
 const other=()=>me.p===1?2:1;
 const seed=LS.get('pd-state')||LS.get('pet-state')||LS.get('adv-state')||{};
-let me=Object.assign({v:1,id:Math.random().toString(36).slice(2,10),p:seed.p||0,code:seed.code||'',gifts:{},gc:{},items:{},earn:{b:0,w:0,f:0,h:0},spent:{b:0,w:0,f:0,h:0},claims:{},hv:{},note:{t:'',ts:0},cname:{t:'Наш город',ts:0},N:6,seenNote:0,lvl:1,hello:0,tg:0},LS.get('city-state')||{});
+let me=Object.assign({v:1,id:Math.random().toString(36).slice(2,10),p:seed.p||0,code:seed.code||'',gifts:{},gc:{},meet:{},items:{},earn:{b:0,w:0,f:0,h:0},spent:{b:0,w:0,f:0,h:0},claims:{},hv:{},note:{t:'',ts:0},cname:{t:'Наш город',ts:0},N:6,seenNote:0,lvl:1,hello:0,tg:0},LS.get('city-state')||{});
 INIT.forEach(it=>{if(!me.items[it.id])me.items[it.id]=it});
 let mate=LS.get('city-mate')||{}, mq=null, mateSeen=0;
-if(!me.gifts)me.gifts={};if(!me.gc)me.gc={};
+if(!me.gifts)me.gifts={};if(!me.gc)me.gc={};if(!me.meet)me.meet={};
 /* other games: Домик (ponchikhouse), календарь (ponchikadvent), котик (ponchikpet) — read their retained progress */
 let ext=Object.assign({h:{},a:{},pt:{}},LS.get('city-ext')||{});
 const HFIN=[4,8,12,18];
-const GIFT={h:{b:3,w:3,f:2,h:2},hf:{b:6,w:6,f:5,h:5},a:{b:1,w:1,f:2,h:2},p:{f:1,h:2}};
+const GIFT={h:{b:3,w:3,f:2,h:2},hf:{b:6,w:6,f:5,h:5},a:{b:1,w:1,f:2,h:2},p:{f:1,h:2},o:{b:3,w:3,f:3,h:4}};
+/* residents: three small requests a day, the same on both phones */
+const ORD=[
+ {id:'trees',e:'👵',who:'Бабушка Зина',t:'Посадите два деревца, чтобы было где гулять.',kind:['tree','pine','sakura','appletree'],n:2},
+ {id:'flowers',e:'💐',who:'Цветочница Маша',t:'Две клумбы, пожалуйста, будет красиво!',kind:['flowers','tulips'],n:2},
+ {id:'road',e:'🐕',who:'Гена с собакой',t:'Нам бы дорожку, хотя бы три плитки.',kind:['road'],n:3},
+ {id:'house',e:'👨‍👩‍👧',who:'Семья Ивановых',t:'Хотим к вам переехать! Постройте домик?',kind:['house','tall']},
+ {id:'lampcafe',e:'👩‍🍳',who:'Пекарь Оля',t:'Поставьте фонарь у кафе, вечером темно.',kind:['lamp'],near:['cafe','datecafe','bakery','place']},
+ {id:'benchlamp',e:'👴',who:'Дедушка Коля',t:'Лавочку под фонарём, газету почитать.',kind:['bench'],near:['lamp']},
+ {id:'cafe',e:'🧁',who:'Сладкоежка Ира',t:'Ещё одну кафешку, очень прошу!',kind:['cafe','bakery']},
+ {id:'bushes',e:'🎨',who:'Художник Лёва',t:'Пару кустиков, мне нужна натура.',kind:['bush'],n:2},
+ {id:'prod',e:'🧔',who:'Плотник Степан',t:'Постройте лесопилку или кирпичный двор.',kind:['sawmill','brickyard','greenhouse','teahouse']},
+ {id:'benchpond',e:'🧒',who:'Мальчик Петя',t:'Хочу лавочку у пруда, кормить уток.',kind:['bench'],near:['pond'],L:2},
+ {id:'fountain',e:'💃',who:'Танцовщица Вера',t:'Нужен фонтан, будем танцевать вокруг.',kind:['fountain'],L:2},
+ {id:'shop',e:'🛍️',who:'Модница Катя',t:'Цветочную лавку бы, или пекарню.',kind:['flowershop','bakery'],L:2},
+ {id:'sakurahome',e:'🌸',who:'Соседка Лиза',t:'Сакуру у домика, как в Японии.',kind:['sakura'],near:['house','home'],L:3},
+ {id:'snowman',e:'⛄',who:'Дети со двора',t:'Слепите нам снеговика!',kind:['snowman'],sea:'w'},
+ {id:'slide',e:'🛷',who:'Дети со двора',t:'Горку! Ледяную горку!',kind:['slide'],sea:'w'},
+ {id:'tulips',e:'🌷',who:'Тётя Нина',t:'Тюльпаны к весне, пожалуйста.',kind:['tulips'],sea:'sp'},
+ {id:'birds',e:'🐦',who:'Орнитолог Саша',t:'Скворечник для прилетевших птиц.',kind:['birdhouse'],sea:'sp'},
+ {id:'ice',e:'🍦',who:'Жарко!',t:'Киоск мороженого, срочно.',kind:['icecream'],sea:'su'},
+ {id:'beach',e:'👙',who:'Отдыхающие',t:'Пляжик у воды, позагорать.',kind:['beach'],sea:'su'},
+ {id:'pumpkin',e:'🎃',who:'Фермер Федя',t:'Тыквенную грядку к осенней ярмарке.',kind:['pumpkins'],sea:'a'},
+ {id:'apple',e:'🍎',who:'Бабушка Зина',t:'Яблоньку, пирог испечь.',kind:['appletree'],sea:'a'},
+];
+function ordersFor(dk){const d=new Date(dk+'T12:00:00');const sea=seasonOf(d);const l=Math.max(level(),me.lvl||1);
+  const el=ORD.filter(o=>(!o.L||o.L<=l)&&(!o.sea||o.sea===sea));const r=rnd('ord'+dk);const pool2=el.slice(),pick=[];
+  const ss=pool2.filter(o=>o.sea);if(ss.length&&r()<.7){const o=ss[Math.floor(r()*ss.length)];pick.push(o);pool2.splice(pool2.indexOf(o),1)}
+  while(pick.length<3&&pool2.length)pick.push(pool2.splice(Math.floor(r()*pool2.length),1)[0]);
+  return pick.map(o=>Object.assign({},o,{key:'o'+dk+'-'+o.id}))}
+function ordProgress(o,dk){const t0=new Date(dk+'T00:00:00').getTime();const L=layout().list;
+  let its=L.filter(it=>o.kind.includes(it.k)&&(it.t||0)>=t0);
+  if(o.near)its=its.filter(it=>L.some(x=>x.id!==it.id&&o.near.includes(x.k)&&Math.abs(x.i-it.i)<=1&&Math.abs(x.j-it.j)<=1));
+  return Math.min(its.length,o.n||1)}
+function ordOpen(){const dk=today();const g=giftsAll();return ordersFor(dk).filter(o=>!g[o.key])}
 const giftOf=k=>k[0]==='h'?(HFIN.includes(+k.slice(1))?GIFT.hf:GIFT.h):GIFT[k[0]]||{};
 function extKeys(){const out=[];const hs=new Set();Object.values(ext.h).forEach(a=>(a||[]).forEach(n=>Number.isInteger(n)&&n>=0&&n<40&&hs.add(n)));hs.forEach(n=>out.push('h'+n));
   const ad=new Set();Object.values(ext.a).forEach(o=>Object.keys(o||{}).forEach(d=>{if(+d>=1&&+d<=31)ad.add(+d)}));ad.forEach(d=>out.push('a'+d));
@@ -234,15 +293,24 @@ function extKeys(){const out=[];const hs=new Set();Object.values(ext.h).forEach(
 function giftsAll(){return Object.assign({},(mate.gifts||{}),me.gifts)}
 function pendingGifts(){const g=giftsAll();return extKeys().filter(k=>!g[k])}
 /* ===== goal of the week: one big thing you can only build together ===== */
-const GOALS=[{k:'rink',n:'Каток с огоньками',d:'Зальём каток на площади и развесим над ним гирлянды.',need:{b:12,w:20,f:10,h:20}},
+const SEAS={w:{n:'Зима',e:'❄️',when:'зимой'},sp:{n:'Весна',e:'🌸',when:'весной'},su:{n:'Лето',e:'☀️',when:'летом'},a:{n:'Осень',e:'🍂',when:'осенью'}};
+const seasonOf=d=>{const m=d.getMonth();return m===11||m<=1?'w':m<=4?'sp':m<=7?'su':'a'};
+const curSeason=()=>qs.get('season')||seasonOf(now());
+const GOALS=[{k:'blossom',n:'Сакуровая аллея',d:'Целая аллея цветущей сакуры, чтобы гулять вдвоём.',need:{b:8,w:16,f:26,h:20}},
+ {k:'pier',n:'Пирс с лодочками',d:'Покатаемся на лодке на закате.',need:{b:16,w:26,f:8,h:20}},
+ {k:'aircinema',n:'Кино под открытым небом',d:'Экран, пледы и фильм на двоих под звёздами.',need:{b:18,w:18,f:10,h:24}},
+ {k:'fair',n:'Ярмарка урожая',d:'Палатки с тыквами, яблоками и какао.',need:{b:14,w:20,f:20,h:18}},
+ {k:'rink',n:'Каток с огоньками',d:'Зальём каток на площади и развесим над ним гирлянды.',need:{b:12,w:20,f:10,h:20}},
  {k:'bigtree',n:'Большая ёлка на площади',d:'Главная ёлка города с игрушками и звездой.',need:{b:10,w:20,f:20,h:20}},
  {k:'fireworks',n:'Сцена с новогодним салютом',d:'Чтобы встретить Новый год прямо в нашем городе.',need:{b:22,w:18,f:12,h:24}},
  {k:'bridge',n:'Мостик влюблённых',d:'С замочками, на которых наши имена.',need:{b:22,w:22,f:12,h:18}},
  {k:'balloon',n:'Воздушный шар',d:'Чтобы посмотреть на наш город сверху.',need:{b:10,w:22,f:22,h:22}},
  {k:'observatory',n:'Обсерватория',d:'Смотреть на звёзды вдвоём.',need:{b:26,w:18,f:10,h:22}}];
 const W0=new Date(2026,11,14), SHARE=.2;
+const GPOOL={w:['rink','bigtree','fireworks','observatory'],sp:['blossom','bridge','balloon'],su:['pier','aircinema','balloon'],a:['fair','observatory','bridge']};
+const GK={};
 function weekIdx(){const d=now();const days=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-W0)/864e5);return Math.max(0,Math.floor(days/7))}
-function goalAt(n){const g=GOALS[n%GOALS.length];const m=1+Math.floor(n/GOALS.length)*.5;const need={};RK.forEach(k=>need[k]=Math.round((g.need[k]||0)*m));return Object.assign({},g,{idx:n,key:'g'+n,need})}
+function goalAt(n){if(!GK.rink)GOALS.forEach(g=>GK[g.k]=g);const mon=new Date(W0.getFullYear(),W0.getMonth(),W0.getDate()+7*n);const pl=GPOOL[seasonOf(mon)];const g=GK[pl[n%pl.length]];const m=1+Math.floor(n/8)*.25;const need={};RK.forEach(k=>need[k]=Math.round((g.need[k]||0)*m));return Object.assign({},g,{idx:n,key:'g'+n,need})}
 const gcOf=(o,key)=>((o&&o.gc)||{})[key]||{};
 const gsum=o=>RK.reduce((s,k)=>s+(o[k]||0),0);
 function gState(g){const a=gcOf(me,g.key),b=gcOf(mate.p===other()?mate:{},g.key);const tot={};RK.forEach(k=>tot[k]=(a[k]||0)+(b[k]||0));
@@ -282,7 +350,7 @@ function layout(){const N=gridN();const occ={};const out=[];
 
 /* ================= network ================= */
 function payload(){const cl={};const keys=Object.keys(me.claims).sort().slice(-60);keys.forEach(k=>cl[k]=me.claims[k]);
-  return{v:1,id:me.id,p:me.p,items:me.items,earn:me.earn,spent:me.spent,claims:cl,hv:me.hv,gifts:me.gifts,gc:me.gc,note:me.note,cname:me.cname,N:me.N,tg:me.tg,ts:Date.now()}}
+  return{v:1,id:me.id,p:me.p,items:me.items,earn:me.earn,spent:me.spent,claims:cl,hv:me.hv,gifts:me.gifts,gc:me.gc,meet:me.meet,note:me.note,cname:me.cname,N:me.N,tg:me.tg,ts:Date.now()}}
 function publish(){if(mq&&mq.connected&&me.p&&me.code){try{mq.publish(mq.base+me.p,JSON.stringify(payload()),{qos:1,retain:true})}catch(e){}}}
 function mergeItems(src){let ch=false;for(const id in (src||{})){const a=me.items[id],b=src[id];if(!b||!b.k)continue;if(!a||(b.ts||0)>(a.ts||0)){me.items[id]=b;ch=true}}return ch}
 function mergeShared(o){let ch=mergeItems(o.items);
@@ -291,6 +359,7 @@ function mergeShared(o){let ch=mergeItems(o.items);
 function mergeMine(o){let ch=mergeShared(o);
   ['earn','spent'].forEach(f=>RK.forEach(k=>{if(((o[f]||{})[k]||0)>(me[f][k]||0)){me[f][k]=o[f][k];ch=true}}));
   for(const k in (o.claims||{}))if(!me.claims[k]||(o.claims[k].duo&&!me.claims[k].duo)){me.claims[k]=Object.assign({},me.claims[k],o.claims[k]);ch=true}
+  for(const k in (o.meet||{}))if(!me.meet[k]){me.meet[k]=1;ch=true}
   for(const g in (o.gc||{})){const c=o.gc[g]||{};me.gc[g]=me.gc[g]||{};RK.forEach(k=>{if((c[k]||0)>(me.gc[g][k]||0)){me.gc[g][k]=c[k];ch=true}})}
   for(const k in (o.gifts||{}))if(!me.gifts[k]){me.gifts[k]=o.gifts[k];ch=true}
   for(const k in (o.hv||{}))if((o.hv[k]||0)>(me.hv[k]||0)){me.hv[k]=o.hv[k];ch=true}
@@ -313,6 +382,7 @@ function connect(){
       const before=pendingGifts().length;ext[x][q]=x==='h'?(Array.isArray(o.s)?o.s:[]):x==='a'?(o.done||{}):(Array.isArray(o.days)?o.days:[]);
       LS.set('city-ext',ext);if(pendingGifts().length!==before)render();return}
     if(!topic.startsWith(base))return;
+    if(topic===base+'w'+other()){onMateWalk(o);return}
     const p=+topic.slice(base.length);if(!(p===1||p===2))return;
     if(p===me.p){if(o.id!==me.id)mergeMine(o);return}
     const prev=mate;mate=o;mateSeen=o.ts||0;LS.set('city-mate',o);
@@ -339,7 +409,7 @@ const ctr=(i,j)=>iso(i+.5,j+.5);
 function hex2(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
 function mix(a,b,t){const x=hex2(a),y=hex2(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')}
 const shade=(h,k)=>k>0?mix(h,'#ffffff',k):mix(h,'#000000',-k);
-let NIGHT=false,SNOW=false,FEST=false;
+let NIGHT=false,SNOW=false,FEST=false,SEASON='w';
 const GLC=['#ff5d73','#ffd166','#7ee8a2','#7cc6ff','#d29bff'];
 function garland(pts,n,sag=2.5){if(!FEST)return'';let o='';const lit=NIGHT;
   for(let s2=0;s2<pts.length-1;s2++){const [a,b]=[pts[s2],pts[s2+1]];if(lit)o+=`<path d="M${f1(a[0])},${f1(a[1])} Q${f1((a[0]+b[0])/2)},${f1((a[1]+b[1])/2+sag*2)} ${f1(b[0])},${f1(b[1])}" stroke="#3a2f4f" stroke-width=".6" fill="none"/>`;
@@ -384,8 +454,8 @@ function bld(cx,cy,o){const s=o.s||.72,a=TW/2*s,b=TH/2*s,h=o.h||20,w=o.wall||'#f
   if(o.sign)g+=`<circle cx="${f1(cx-a*.55)}" cy="${f1(cy-h*.55-6)}" r="8.5" fill="${C('#fff7e6')}" stroke="${C('#7a4b35')}" stroke-width="1.2"/>`+emo(cx-a*.55,cy-h*.55-6,o.sign,10);
   return g}
 function treeD(cx,cy,col='#5dbb63',r=1){const rr=rnd(cx+','+cy);const t=`<rect x="${f1(cx-2)}" y="${f1(cy-14*r)}" width="4" height="${f1(14*r)}" rx="1.5" fill="${C('#8a5a3c')}"/>`;
-  const leaves=SNOW&&col==='#5dbb63'?'#d9ece6':col;
-  return `<ellipse cx="${cx}" cy="${f1(cy+1)}" rx="10" ry="4" fill="#000" opacity=".12"/>`+t+`<circle cx="${f1(cx-6*r)}" cy="${f1(cy-18*r)}" r="${f1(8*r)}" fill="${C(shade(leaves,-.1))}"/><circle cx="${f1(cx+6*r)}" cy="${f1(cy-19*r)}" r="${f1(8*r)}" fill="${C(shade(leaves,-.15))}"/><circle cx="${cx}" cy="${f1(cy-26*r)}" r="${f1(10*r)}" fill="${C(leaves)}"/><circle cx="${f1(cx-3*r)}" cy="${f1(cy-29*r)}" r="${f1(3.5*r)}" fill="#fff" opacity=".18"/>`+(col==='#ffb7cf'?[0,1,2,3,4].map(()=>`<circle cx="${f1(cx+(rr()-.5)*22)}" cy="${f1(cy-14-rr()*20)}" r="1.6" fill="#fff" opacity=".8"/>`).join(''):'')}
+  const base=col==='#5dbb63';const leaves=base&&SNOW?'#d9ece6':base&&SEASON==='a'?['#e9a23b','#d9603b','#e8c33f'][Math.floor(rr()*3)]:base&&SEASON==='sp'?'#79cf6a':col;
+  return `<ellipse cx="${cx}" cy="${f1(cy+1)}" rx="10" ry="4" fill="#000" opacity=".12"/>`+t+`<circle cx="${f1(cx-6*r)}" cy="${f1(cy-18*r)}" r="${f1(8*r)}" fill="${C(shade(leaves,-.1))}"/><circle cx="${f1(cx+6*r)}" cy="${f1(cy-19*r)}" r="${f1(8*r)}" fill="${C(shade(leaves,-.15))}"/><circle cx="${cx}" cy="${f1(cy-26*r)}" r="${f1(10*r)}" fill="${C(leaves)}"/><circle cx="${f1(cx-3*r)}" cy="${f1(cy-29*r)}" r="${f1(3.5*r)}" fill="#fff" opacity=".18"/>`+((col==='#ffb7cf'||(base&&SEASON==='sp'))?[0,1,2,3,4].map(()=>`<circle cx="${f1(cx+(rr()-.5)*22)}" cy="${f1(cy-14-rr()*20)}" r="1.6" fill="${base?'#ffd1e3':'#fff'}" opacity=".85"/>`).join(''):'')+(col==='#6dbb55'?[0,1,2,3,4,5].map(()=>`<circle cx="${f1(cx+(rr()-.5)*20)}" cy="${f1(cy-16-rr()*18)}" r="2.2" fill="${C('#e5383b')}"/>`).join(''):'')}
 function pineD(cx,cy){const g=SNOW?'#e6f2ee':'#2f8f5b';return `<ellipse cx="${cx}" cy="${f1(cy+1)}" rx="9" ry="4" fill="#000" opacity=".12"/><rect x="${cx-2}" y="${cy-8}" width="4" height="8" fill="${C('#8a5a3c')}"/>`+
   [[0,14,30],[10,11,24],[19,8,18]].map(([y,w,hh])=>`<polygon points="${P([[cx-w,cy-6-y],[cx+w,cy-6-y],[cx,cy-6-y-hh*.75]])}" fill="${C(shade(g,-y/80))}"/>`).join('')+garland([[cx-11,cy-9],[cx+10,cy-13]],4,1)+garland([[cx-8,cy-19],[cx+7,cy-23]],3,1)+garland([[cx-5,cy-28],[cx+4,cy-31]],2,1)}
 function catD(){return `<ellipse cx="0" cy="1" rx="8" ry="3" fill="#000" opacity=".15"/><path d="M6,-5 q8,-2 6,-10" stroke="${C('#f0a95a')}" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-5" rx="8" ry="5.5" fill="${C('#f6b968')}"/><circle cx="-6" cy="-12" r="5.5" fill="${C('#f6b968')}"/><polygon points="-10,-15 -9,-21 -6,-16" fill="${C('#f6b968')}"/><polygon points="-5,-16 -2,-21 -1.5,-14" fill="${C('#f6b968')}"/><circle cx="-8" cy="-12.5" r=".9" fill="#3a2a1a"/><circle cx="-4.6" cy="-12.5" r=".9" fill="#3a2a1a"/><circle cx="-6.3" cy="-10.6" r=".7" fill="#ff8aa1"/>`}
@@ -446,6 +516,18 @@ const DRAW={
     [[-22,-2],[22,-2]].forEach(([dx,dy])=>{g+=box(x+dx,y+dy-4,7,3.5,44,'#ead0f2','#f3e3f7','#d6b8e0')+`<polygon points="${P([[x+dx-8,y+dy-48],[x+dx+8,y+dy-48],[x+dx,y+dy-66]])}" fill="${CR('#ff6b8b')}"/><path d="M${x+dx},${y+dy-66} l0,-8 l7,2.5 l-7,2.5" fill="${C('#ffc857')}" stroke="${C('#8a5a3c')}"/>`});
     return g+`<path d="M${x},${y-38} c-6,-7 -14,1 0,9 c14,-8 6,-16 0,-9z" fill="${C('#ff6b8b')}"/>`},
   place:(x,y,it)=>placeLook(x,y,it),
+  slide:(x,y)=>{const a=TW/2*.28,b=TH/2*.28;return box(x+10,y-6,a,b,24,'#c58b5a','#a8734a','#8d5f3d')+`<polygon points="${P([[x+4,y-30],[x+16,y-30],[x-6,y+8],[x-20,y+4]])}" fill="${C('#cdeeff')}"/><polygon points="${P([[x-20,y+4],[x-6,y+8],[x-6,y+10],[x-20,y+6]])}" fill="${C('#9fd3ee')}"/><path d="M${x+16},${y-30} L${x-6},${y+8}" stroke="${C('#ffffff')}" stroke-width="1.5"/>`+emo(x+12,y-38,'🛷',8)},
+  tulips:(x,y,it)=>{const r=rnd(it.id);let g=`<ellipse cx="${x}" cy="${y}" rx="20" ry="9.5" fill="${C('#7a5a3c')}"/>`;for(let n=0;n<12;n++){const px=x-15+(n%6)*6+r()*2,py=y-4+Math.floor(n/6)*6;g+=`<path d="M${f1(px)},${f1(py)} l0,-6" stroke="${C('#4a9a50')}" stroke-width="1.2"/><path d="M${f1(px-2)},${f1(py-6)} q2,-5 4,0 z" fill="${C(['#ff4d6d','#ffd166','#ff8fab','#c79bff'][n%4])}"/>`}return g},
+  birdhouse:(x,y)=>`<rect x="${x-1.2}" y="${y-26}" width="2.4" height="26" fill="${C('#8a5a3c')}"/>`+bld(x,y-26,{h:9,wall:'#ffd9a8',roof:'pyr',rc:'#4f8fd8',rh:6,s:.28,door:false})+`<circle cx="${x-3}" cy="${y-30}" r="1.6" fill="#3a2a1a"/><g class="bob"><ellipse cx="${x+9}" cy="${y-40}" rx="3.4" ry="2.4" fill="${C('#7cc6ff')}"/><circle cx="${x+11}" cy="${y-42}" r="1.8" fill="${C('#7cc6ff')}"/></g>`,
+  beach:(x,y,it)=>placeLook(x,y,{look:'beach',sign:'🏖️'}),
+  icecream:(x,y)=>bld(x,y,{h:14,wall:'#fff1d6',roof:'gable2',rc:'#7cc6ff',aw:'#ff8fab',s:.6,sign:'🍦'}),
+  pumpkins:(x,y,it)=>{const r=rnd(it.id);let g=`<ellipse cx="${x}" cy="${y}" rx="21" ry="10" fill="${C('#7a5a3c')}"/>`;for(let n=0;n<6;n++){const px=x-12+(n%3)*12+r()*3,py=y-2+Math.floor(n/3)*6;g+=`<ellipse cx="${f1(px)}" cy="${f1(py)}" rx="4.6" ry="3.6" fill="${C('#f08a24')}"/><path d="M${f1(px)},${f1(py-3.5)} l1,-2" stroke="${C('#4a9a50')}" stroke-width="1.4"/>`}return g},
+  appletree:(x,y)=>treeD(x,y,'#6dbb55',1),
+  blossom:(x,y)=>DRAW.road(x,y)+treeD(x-14,y-4,'#ffb7cf',.8)+treeD(x+14,y+2,'#ffb7cf',.8)+treeD(x,y-10,'#ffb7cf',.9)+DRAW.lamp(x-2,y+8),
+  pier:(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="27" ry="13" fill="${C('#57b9d6')}"/>`+box(x-4,y-2,20,6,3,'#c58b5a','#a8734a','#8d5f3d')+[[-18,0],[-4,4],[10,0]].map(([dx,dy])=>`<rect x="${x+dx}" y="${y+dy-1}" width="2" height="7" fill="${C('#7a4b35')}"/>`).join('')+`<g class="bob"><path d="M${x+8},${y+6} l14,0 l-3,4 l-8,0z" fill="${C('#ff6b8b')}"/><path d="M${x+14},${y+5} l0,-16 l7,13z" fill="${C('#fff')}"/></g>`,
+  aircinema:(x,y)=>`<rect x="${x-20}" y="${y-48}" width="40" height="24" rx="2" fill="${C('#3d3650')}"/><rect x="${x-17}" y="${y-45}" width="34" height="18" fill="${NIGHT?'#cfe3ff':C('#e9f1ff')}"/><path d="M${x-14},${y-30} q6,-10 14,-4 q6,-8 14,0" stroke="${C('#ff6b8b')}" stroke-width="2" fill="none"/><rect x="${x-16}" y="${y-24}" width="2" height="22" fill="${C('#3d3650')}"/><rect x="${x+14}" y="${y-24}" width="2" height="22" fill="${C('#3d3650')}"/>`+[-10,0,10].map(dx=>box(x+dx,y+6,4,2,3,'#ff8fab','#ff6b8b','#c4475c')).join('')+glow(x,y-36,26),
+  fair:(x,y)=>{const tent=(tx,ty,c)=>`<polygon points="${P([[tx-12,ty],[tx+12,ty],[tx+12,ty-12],[tx-12,ty-12]])}" fill="${C('#fff7e6')}"/>`+[0,1,2,3].map(n=>`<polygon points="${P([[tx-12+n*6,ty-12],[tx-6+n*6,ty-12],[tx,ty-26]])}" fill="${C(n%2?c:'#ffffff')}"/>`).join('');
+    return tent(x-10,y-2,'#ff6b8b')+tent(x+12,y+4,'#f08a24')+DRAW.pumpkins(x,y+10,{id:'fair'}).replace(/<ellipse[^>]*fill="[^"]*7a5a3c[^"]*"\/>/,'')+garland([[x-22,y-14],[x+24,y-8]],6,2)},
   rink:(x,y)=>{let g=`<ellipse cx="${x}" cy="${y+1}" rx="29" ry="14.5" fill="${C('#ffffff')}"/><ellipse cx="${x}" cy="${y}" rx="26" ry="12.6" fill="${C('#cdeeff')}"/><path d="M${x-14},${y-3} q10,-6 22,1 M${x-6},${y+5} q9,3 18,-3" stroke="#fff" stroke-width="1.2" fill="none" opacity=".8"/>`;
     const posts=[];for(let n=0;n<8;n++){const a=Math.PI*(n/7);posts.push([x-28*Math.cos(a),y-13.5*Math.sin(a)])}
     posts.forEach(p=>{g+=`<rect x="${f1(p[0]-1)}" y="${f1(p[1]-16)}" width="2" height="16" fill="${C('#8a5a3c')}"/>`});
@@ -478,12 +560,12 @@ function fitView(){const w=$('#mapw');if(!w)return;const B=bounds();const asp=w.
   let vw=B.x1-B.x0,vh=vw*asp;if(vh<B.y1-B.y0){vh=B.y1-B.y0;vw=vh/asp}
   view={cx:(B.x0+B.x1)/2,cy:(B.y0+B.y1)/2+6,w:vw}}
 function applyView(){const svg=$('#map'),w=$('#mapw');if(!svg||!view)return;const asp=w.clientHeight/Math.max(1,w.clientWidth);const h=view.w*asp;svg.setAttribute('viewBox',`${f1(view.cx-view.w/2)} ${f1(view.cy-h/2)} ${f1(view.w)} ${f1(h)}`)}
-function mapSVG(){const L=layout(),N=L.N;const h=now().getHours();NIGHT=qs.get('night')?qs.get('night')==='1':(h>=18||h<7);const m=now().getMonth();FEST=qs.get('fest')?qs.get('fest')==='1':(m===11||(m===0&&now().getDate()<=14));SNOW=qs.get('snow')?qs.get('snow')==='1':(m===11||m<=1);
+function mapSVG(){const L=layout(),N=L.N;const h=now().getHours();NIGHT=qs.get('night')?qs.get('night')==='1':(h>=18||h<7);const m=now().getMonth();FEST=qs.get('fest')?qs.get('fest')==='1':(m===11||(m===0&&now().getDate()<=14));SEASON=curSeason();SNOW=qs.get('snow')?qs.get('snow')==='1':SEASON==='w';
   let g=`<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffd66b" stop-opacity=".55"/><stop offset="1" stop-color="#ffd66b" stop-opacity="0"/></radialGradient></defs>`;
   // waves
   const B=bounds();const r=rnd('sea');for(let n=0;n<26;n++){const x=B.x0-200+r()*(B.x1-B.x0+400),y=B.y0-150+r()*(B.y1-B.y0+300);g+=`<path class="wave" style="animation-delay:-${(r()*6).toFixed(1)}s" d="M${f1(x)},${f1(y)} q6,-4 12,0 t12,0" stroke="#fff" stroke-opacity="${NIGHT?.12:.28}" stroke-width="2" fill="none"/>`}
   // island sides
-  const gA=SNOW?'#eef4f7':'#8fd17f',gB=SNOW?'#dce8ef':'#82c873',dirt='#a8754f';
+  const GR={w:['#eef4f7','#dce8ef'],sp:['#a3e08f','#95d582'],su:['#8fd17f','#82c873'],a:['#c9c56f','#bcb863']}[SNOW?'w':SEASON==='w'?'su':SEASON];const gA=GR[0],gB=GR[1],dirt='#a8754f';
   const T=iso(0,N),Rr=iso(N,0),Bt=iso(N,N),D=12;
   g+=poly([[T[0],T[1]],[Bt[0],Bt[1]],[Bt[0],Bt[1]+D],[T[0],T[1]+D]],dirt)+poly([[Bt[0],Bt[1]],[Rr[0],Rr[1]],[Rr[0],Rr[1]+D],[Bt[0],Bt[1]+D]],shade(dirt,-.18));
   g+=poly([[T[0],T[1]+D],[Bt[0],Bt[1]+D],[Bt[0],Bt[1]+D+4],[T[0],T[1]+D+4]],'#e8d6a3')+poly([[Bt[0],Bt[1]+D],[Rr[0],Rr[1]+D],[Rr[0],Rr[1]+D+4],[Bt[0],Bt[1]+D+4]],'#d4c08c');
@@ -519,7 +601,10 @@ function catStep(){if(!$('#objs')||document.visibilityState!=='visible')return;c
 setInterval(catStep,2600);
 
 function drawMap(){const svg=$('#map');if(!svg)return;svg.innerHTML=mapSVG();placeCat();$('#mapw').classList.toggle('night',NIGHT);
-  const sn=$('#snow');if(sn&&!!sn.childElementCount!==SNOW){sn.innerHTML=SNOW?Array.from({length:22},(_,n)=>`<i style="left:${(n*4.6+Math.random()*4).toFixed(1)}%;animation-duration:${(5+Math.random()*5).toFixed(1)}s;animation-delay:-${(Math.random()*8).toFixed(1)}s;opacity:${(.4+Math.random()*.5).toFixed(2)}"></i>`).join(''):''}}
+  const sn=$('#snow');const pk=(SNOW?'w':SEASON)+(NIGHT?'n':'');if(sn&&sn.dataset.k!==pk){sn.dataset.k=pk;const R2=Math.random;
+    const fall=(n,cls,inner='')=>Array.from({length:n},(_,k)=>`<i class="${cls}" style="left:${(k*100/n+R2()*4).toFixed(1)}%;animation-duration:${(6+R2()*6).toFixed(1)}s;animation-delay:-${(R2()*9).toFixed(1)}s;opacity:${(.5+R2()*.5).toFixed(2)}">${inner}</i>`).join('');
+    sn.innerHTML=SNOW?fall(22,''):SEASON==='sp'?fall(14,'pt'):SEASON==='a'?fall(9,'lf','🍂'):SEASON==='su'&&NIGHT?Array.from({length:12},()=>`<i class="ff" style="left:${(R2()*90).toFixed(1)}%;top:${(30+R2()*60).toFixed(1)}%;animation-duration:${(2+R2()*3).toFixed(1)}s"></i>`).join(''):''}
+  placeAvatars()}
 
 /* gestures: drag to pan, pinch to zoom, tap to act */
 function svgPoint(cx,cy){const svg=$('#map');const pt=svg.createSVGPoint();pt.x=cx;pt.y=cy;return pt.matrixTransform(svg.getScreenCTM().inverse())}
@@ -535,7 +620,8 @@ function bindMap(){const w=$('#mapw');const ptr=new Map();let moved=0,pinch=null
   w.addEventListener('pointerup',up);w.addEventListener('pointercancel',up);
   w.addEventListener('wheel',e=>{e.preventDefault();zoomTo(view.w*(e.deltaY>0?1.12:.89))},{passive:false});
   $('#zin').onclick=e=>{e.stopPropagation();zoomTo(view.w*.75)};$('#zout').onclick=e=>{e.stopPropagation();zoomTo(view.w*1.33)};
-  ['#zin','#zout','#pins'].forEach(s=>$(s).addEventListener('pointerdown',e=>e.stopPropagation()));
+  $('#walkb').onclick=e=>{e.stopPropagation();toggleWalk()};
+  ['#zin','#zout','#pins','#walkb'].forEach(s=>$(s).addEventListener('pointerdown',e=>e.stopPropagation()));
   $('#pins').onclick=e=>{e.stopPropagation();showPins=!showPins;drawMap();toast(showPins?'Подписи мест включены':'Подписи мест спрятаны')};
   $('#pok').onclick=confirmPlace;$('#pno').onclick=()=>{mode=null;drawMap();placeUI()};
   ['#pok','#pno'].forEach(s=>$(s).addEventListener('pointerdown',e=>e.stopPropagation()));
@@ -544,12 +630,13 @@ function clampView(){const B=bounds();view.cx=Math.max(B.x0,Math.min(B.x1,view.c
 function zoomTo(w){const B=bounds();view.w=Math.max(150,Math.min((B.x1-B.x0)*1.6,w));clampView();applyView()}
 function tap(cx,cy){const el=document.elementFromPoint(cx,cy);const pt=svgPoint(cx,cy);const [i,j]=tileAt(pt.x,pt.y);const L=layout();const inside=i>=0&&j>=0&&i<L.N&&j<L.N;
   if(mode){if(!inside)return;mode.tile=[i,j];buzz();drawMap();placeUI();return}
+  if(walk.on&&!mode){if(el&&el.closest&&el.closest('#av'+other()))return holdHands();if(inside)walkTo(i,j);return}
   if(el&&el.closest){const hv=el.closest('[data-hv]');if(hv)return harvest(hv.dataset.hv);
     if(el.closest('#cat')){buzz('soft');return toast(['Мяу! 🐾','Пончик гуляет по городу','Мрр, тут уютно 💛','Пончик проверяет стройку 🔨'][Math.floor(Math.random()*4)])}
     const g=el.closest('[data-id]');if(g&&me.items[g.dataset.id])return openItem(g.dataset.id)}
   if(!inside)return;const id=L.occ[i+','+j];if(id)return openItem(id);
   buzz();openShop(null,[i,j])}
-function placeUI(){const on=!!mode;const gch=$('#goal');if(gch)gch.style.display=on?'none':'flex';$('#place').classList.toggle('on',on&&!!mode.tile);const h=$('#hint');h.classList.toggle('on',on);
+function placeUI(){const on=!!mode;const gch=$('#goal');if(gch)gch.style.display=on?'none':'flex';const oc=$('#ordc');if(oc)oc.style.display=on||walk.on?'none':'flex';$('#place').classList.toggle('on',on&&!!mode.tile);const h=$('#hint');h.classList.toggle('on',on);
   if(on){const k=mode.t==='build'?mode.k:(me.items[mode.id]||{}).k;h.innerHTML=mode.tile?`Здесь? Можно нажать на другую клетку.`:`${CK[k].e} Нажми на свободную клетку для: <b>${esc(mode.t==='move'?(me.items[mode.id].name||CK[k].n):CK[k].n)}</b>`;
     const L=layout();const busy=mode.tile&&L.occ[mode.tile+'']&&L.occ[mode.tile[0]+','+mode.tile[1]]!==mode.id;$('#pok').disabled=!!busy||!mode.tile}}
 function confirmPlace(e){e&&e.stopPropagation();if(!mode||!mode.tile)return;const [i,j]=mode.tile;const L=layout();if(L.occ[i+','+j]&&L.occ[i+','+j]!==mode.id)return toast('Тут уже занято');
@@ -575,8 +662,8 @@ function render(){const app=$('#app');
   if(!me.p||!me.code){app.innerHTML=setupHTML();bindSetup();return}
   if(!$('#map')){app.innerHTML=header()+`<div class="res" id="res"></div>
    <div class="mapw" id="mapw"><svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg><div class="snow" id="snow"></div>
-   <div class="zoom"><button id="zin" aria-label="Приблизить">+</button><button id="zout" aria-label="Отдалить">−</button><button id="pins" aria-label="Подписи мест" style="font-size:16px">📍</button></div>
-   <div class="hint" id="hint"></div><button class="goalchip" id="goal"></button>
+   <div class="zoom"><button id="zin" aria-label="Приблизить">+</button><button id="zout" aria-label="Отдалить">−</button><button id="walkb" aria-label="Гулять" style="font-size:18px">🚶</button><button id="pins" aria-label="Подписи мест" style="font-size:16px">📍</button></div>
+   <div class="hint" id="hint"></div><button class="goalchip" id="goal"></button><button class="ordchip" id="ordc"></button>
    <div class="place" id="place"><button class="btn ghost" id="pno">Отмена</button><button class="btn" id="pok">Поставить сюда</button></div></div>
    <div class="bar" id="bar"></div>`;
     $('#menu').onclick=openMenu;bindMap();fitView();applyView()}
@@ -585,7 +672,7 @@ function render(){const app=$('#app');
   resBar();drawMap();status();placeUI();
   const t=today();const canClaim=!me.claims[t]||pendingGifts().length>0;const duo=me.claims[t]&&(mate.claims||{})[t]&&!me.claims[t].duo;const newNote=mate.note&&mate.note.t&&(mate.note.ts||0)>(me.seenNote||0);
   $('#bar').innerHTML=`<button class="${canClaim||duo?'main':''}" id="bGift"><b>🎁</b>Посылка${canClaim||duo?'<i class="dot"></i>':''}</button><button id="bBuild"><b>🔨</b>Строить</button><button id="bPlaces"><b>📍</b>Наши места</button><button id="bNotes"><b>💌</b>Записки${newNote?'<i class="dot"></i>':''}</button>`;
-  goalChip();
+  goalChip();ordChip();
   $('#bGift').onclick=openGift;$('#bBuild').onclick=()=>openShop();$('#bPlaces').onclick=openPlaces;$('#bNotes').onclick=openNotes;
   if(!me.hello){me.hello=1;save();setTimeout(openHelp,400)}}
 function setupHTML(){return `<div class="top"><div class="t"><h1>Наш город</h1></div></div>
@@ -605,8 +692,9 @@ function closeModal(){$('#modal').classList.remove('on');if(hiId)setTimeout(()=>
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 
 function openShop(tab,tile){tab=tab||openShop.last||'ours';openShop.last=tab;const l=level();
-  const list=CAT.filter(c=>c.g===tab);
-  modal(`<h2 class="mh">${tile?'Что поставить здесь?':'Стройка'}</h2><div class="tabs">${GROUPS.map(([g,n])=>`<button data-tab="${g}" class="${g===tab?'on':''}">${n}</button>`).join('')}</div>
+  const sea=curSeason();const list=CAT.filter(c=>c.g===tab&&(!c.sea||c.sea===sea));
+  modal(`<h2 class="mh">${tile?'Что поставить здесь?':'Стройка'}</h2><div class="tabs">${GROUPS.map(([g,n])=>`<button data-tab="${g}" class="${g===tab?'on':''}">${g==='season'?SEAS[sea].e+' '+SEAS[sea].n:n}</button>`).join('')}</div>
+   ${tab==='season'?`<p class="p soft" style="font-size:14px">Это можно построить только ${SEAS[sea].when}. Построенное остаётся в городе навсегда, а в другие сезоны появятся другие постройки.</p>`:''}
    ${tab==='prod'?`<p class="p soft" style="font-size:14px">Каждая такая постройка добавляет +${PROD_GIVE} к посылке у вас обоих, и раз в ${HARVEST_H} ч с неё можно собрать урожай. Следующая такая же стоит дороже.</p>`:''}
    <div class="grid">${list.map(c=>{const cost=costOf(c);const lock=c.L>l,done=c.once&&count(c.k);
      return `<div class="card ${lock||done?'off':''}" data-k="${c.k}">${lock?`<span class="lock">🔒 ${LNAMES[c.L-1]}</span>`:''}${preview(c.k)}<h3>${c.e} ${esc(c.n)}</h3><div class="cost">${done?'<span>уже в городе ✓</span>':costHTML(cost,true)}</div>${c.d?`<div class="d">${esc(c.d)}</div>`:''}</div>`}).join('')}</div>`);
@@ -671,6 +759,71 @@ function openGift(){const t=today();const mine=me.claims[t],theirs=(mate.claims|
   const op=$('#open');if(op)op.onclick=()=>{$('#bx').classList.add('shake');buzz('medium');op.disabled=true;setTimeout(()=>{me.claims[t]={at:Date.now()};gain(P);save();publish();confetti(18,RK.map(k=>RES[k].e));resBar('h');openGift();render();$('#modal').classList.add('on')},650)};
   const du=$('#duo');if(du)du.onclick=()=>{me.claims[t]=Object.assign({},me.claims[t],{duo:1});gain(DUO);save();publish();confetti(24,['💞','💛','✨']);buzz('heavy');closeModal();toast('Бонус вдвоём у вас 💞')}}
 
+function ordChip(){const el=$('#ordc');if(!el)return;const dk=today();const os=ordOpen();const ready=os.filter(o=>ordProgress(o,dk)>=(o.n||1)).length;
+  el.style.display=mode||walk.on?'none':'flex';el.innerHTML=os.length?`💬 Просьбы жителей <b>${ready?'✓ '+ready:os.length}</b>`:'💬 Все просьбы выполнены';
+  el.onclick=e=>{e.stopPropagation();openOrders()};el.onpointerdown=e=>e.stopPropagation()}
+function openOrders(){const dk=today();const g=giftsAll();const os=ordersFor(dk);const rw=GIFT.o;
+  modal(`<h2 class="mh">Просьбы жителей</h2><p class="p soft" style="font-size:14px">Жители просят о маленьком. Считается то, что поставлено сегодня. Награду забирает любой из вас, она общая. Завтра будут новые просьбы.</p>
+   ${os.map(o=>{const pr=ordProgress(o,dk),n=o.n||1,done=g[o.key];return `<div class="ord"><div class="who">${o.e}</div><div style="flex:1"><h3>${esc(o.who)}</h3><p>${esc(o.t)}</p>
+     <div class="r">${done?`<span>✓ Выполнено${g[o.key]&&g[o.key]!==true&&NAMES[g[o.key]]?', '+NAMES[g[o.key]]:''}</span>`:pr>=n?`<button class="btn rose" data-ok="${o.key}">Получить ${RK.map(k=>RES[k].e+rw[k]).join(' ')}</button>`:`<span>${pr} из ${n}</span><span class="soft">· награда ${RK.map(k=>RES[k].e+rw[k]).join(' ')}</span>`}</div></div></div>`}).join('')}
+   <button class="btn" id="obuild" style="width:100%;margin-top:6px">🔨 К стройке</button>`);
+  $('#mc').querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{me.gifts[b.dataset.ok]=me.p;save();publish();confetti(20,['💬','💛','✨']);buzz('medium');resBar('h');toast('Жители говорят спасибо 💛');openOrders();render();$('#modal').classList.add('on')});
+  $('#obuild').onclick=()=>openShop()}
+
+/* ===== walk together: two little people, live over MQTT (not retained) ===== */
+let walk={on:false,i:0,j:0,fx:1,hold:false,busy:0}, mateW={}, mateWprev=null;
+const MEET={b:2,w:2,f:2,h:4};
+function personD(p){const body=p===1?'#4f8fd8':'#ff6b8b',hair=p===1?'#5a3b2a':'#a0522d';
+  return `<ellipse cx="0" cy="1" rx="6" ry="2.6" fill="#000" opacity=".18"/><rect x="-3.2" y="-7" width="2.4" height="7" rx="1" fill="${C('#3d3650')}"/><rect x=".8" y="-7" width="2.4" height="7" rx="1" fill="${C('#3d3650')}"/><rect x="-4.6" y="-16" width="9.2" height="10.5" rx="3.6" fill="${C(body)}"/><circle cx="0" cy="-20.5" r="4.8" fill="${C('#ffd9b8')}"/>`+
+   (p===2?`<path d="M-5.4,-20 q0,-7.5 5.4,-7.5 q5.4,0 5.4,7.5 l.4,7 q-2.6,-2 -2.4,-8 q-3.4,1.4 -6.8,0 q.2,6 -2.4,8z" fill="${C(hair)}"/>`:`<path d="M-5,-21 q0,-6.4 5,-6.4 q5,0 5,6.4 q-2,-2.6 -5,-2.6 q-3,0 -5,2.6z" fill="${C(hair)}"/>`)+
+   `<circle cx="-1.7" cy="-20" r=".75" fill="#3a2a1a"/><circle cx="1.7" cy="-20" r=".75" fill="#3a2a1a"/><text x="0" y="-30" font-size="6.5" font-weight="800" text-anchor="middle" fill="#fff" stroke="#2a1c3b" stroke-width="2" paint-order="stroke" font-family="Nunito,sans-serif">${NAMES[p]}</text>`}
+const mateLive=()=>mateW.on&&Date.now()-(mateW.ts||0)<15e3;
+const near=(a,b)=>Math.abs(a.i-b.i)<=1&&Math.abs(a.j-b.j)<=1;
+function placeSprite(id,i,j,fx,dx,html,show){const objs=$('#objs');if(!objs)return;let el=$('#'+id);
+  if(!show){if(el)el.remove();return}
+  if(!el){objs.insertAdjacentHTML('beforeend',`<g id="${id}"><g></g></g>`);el=$('#'+id)}
+  el.firstChild.innerHTML=html;el.firstChild.setAttribute('transform',`scale(${fx},1)`);
+  const d=i+j+.55;el.dataset.d=d;let ref=null;for(const c of objs.children){if(c!==el&&+c.dataset.d>d){ref=c;break}}
+  if(ref){if(el.nextSibling!==ref)objs.insertBefore(el,ref)}else if(el!==objs.lastChild)objs.appendChild(el);
+  const [x,y]=ctr(i,j);el.style.transform=`translate(${f1(x+dx)}px,${f1(y)}px)`}
+function placeAvatars(){const both=walk.on&&mateLive()&&walk.hold&&mateW.hold&&near(walk,mateW);const same=walk.on&&mateLive()&&walk.i===mateW.i&&walk.j===mateW.j;
+  placeSprite('av'+me.p,walk.i,walk.j,walk.fx,same?(me.p===1?-6:6):0,personD(me.p)+(both?emo(0,-38,'💞',9):''),walk.on);
+  const o=other();placeSprite('av'+o,mateW.i||0,mateW.j||0,mateW.fx||1,same?(o===1?-6:6):0,personD(o)+(both?emo(0,-38,'💞',9):''),mateLive());
+  walkUI()}
+function walkUI(){const b=$('#walkb');if(b)b.classList.toggle('on',walk.on);const h=$('#hint');if(!h||mode)return;
+  if(!walk.on){h.classList.remove('on');return}
+  const o=other();h.classList.add('on');
+  h.innerHTML=!mateLive()?`🚶 Нажимай на клетки, чтобы гулять. Когда ${NAMES[o]} тоже ${she(o,'выйдет','выйдет')} гулять, ${she(o,'его','её')} будет видно здесь.`
+   :walk.hold&&mateW.hold?`💞 Вы гуляете за руку. Куда пойдёте?`
+   :near(walk,mateW)?`Вы рядом! Нажми на ${NAMES[o]==='Аня'?'Аню':'Макса'}, чтобы взяться за руки 💞`
+   :`${NAMES[o]} тоже ${she(o,'гуляет','гуляет')} по городу. Найди ${she(o,'его','её')}!`}
+function walkable(){const L=layout();const N=L.N;return (i,j)=>i>=0&&j>=0&&i<N&&j<N&&(!L.occ[i+','+j]||CK[(me.items[L.occ[i+','+j]]||{}).k]?.flat)}
+function toggleWalk(){walk.on=!walk.on;walk.hold=false;buzz();
+  if(walk.on){const ok=walkable();const N=gridN();const st=me.wpos&&ok(me.wpos[0],me.wpos[1])?me.wpos:null;
+    if(st){walk.i=st[0];walk.j=st[1]}else{let best=null,bd=1e9;for(let a=0;a<N;a++)for(let b=0;b<N;b++)if(ok(a,b)){const d=Math.abs(a-N/2)+Math.abs(b-N/2);if(d<bd){bd=d;best=[a,b]}}if(best){walk.i=best[0];walk.j=best[1]}}}
+  pubWalk();drawMap();placeUI();ordChip()}
+function pubWalk(){if(mq&&mq.connected&&me.p){try{mq.publish(mq.base+'w'+me.p,JSON.stringify({on:walk.on?1:0,i:walk.i,j:walk.j,fx:walk.fx,hold:walk.hold?1:0,ts:Date.now()}),{qos:0,retain:false})}catch(e){}}}
+setInterval(()=>{if(walk.on&&document.visibilityState==='visible')pubWalk();if(walk.on||mateW.on)placeAvatars()},4000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'&&walk.on){walk.on=false;walk.hold=false;pubWalk()}});
+function path(ti,tj){const ok=walkable();const N=gridN();const key=(i,j)=>i+','+j;const prev={};prev[key(walk.i,walk.j)]=null;const q=[[walk.i,walk.j]];let best=[walk.i,walk.j],bd=Math.abs(walk.i-ti)+Math.abs(walk.j-tj);
+  while(q.length){const [i,j]=q.shift();const d=Math.abs(i-ti)+Math.abs(j-tj);if(d<bd){bd=d;best=[i,j]}if(d===0)break;
+    for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+a,nj=j+b;if(!ok(ni,nj)||key(ni,nj) in prev)continue;prev[key(ni,nj)]=[i,j];q.push([ni,nj])}}
+  const out=[];let c=best;while(c&&key(c[0],c[1])!==key(walk.i,walk.j)){out.unshift(c);c=prev[key(c[0],c[1])]}return out}
+function walkTo(i,j){const pth=path(i,j);if(!pth.length)return;const run=++walk.busy;buzz('soft');
+  const step=()=>{if(run!==walk.busy||!walk.on||!pth.length)return;const [a,b]=pth.shift();const x0=ctr(walk.i,walk.j)[0];walk.i=a;walk.j=b;walk.fx=ctr(a,b)[0]<x0?1:-1;me.wpos=[a,b];
+    pubWalk();placeAvatars();checkMeet();if(pth.length)setTimeout(step,380);else save()};step()}
+function checkMeet(){}
+function meetBonus(){const t=today();if(me.meet[t])return false;me.meet[t]=1;gain(MEET);save();publish();resBar('h');return true}
+function holdHands(){if(!mateLive())return;if(!near(walk,mateW)){return toast('Подойди поближе 🚶')}
+  walk.hold=!walk.hold;pubWalk();buzz('medium');
+  if(walk.hold){const got=meetBonus();confetti(22,['💞','💛','✨']);toast(got?`Вы взялись за руки 💞 Бонус за прогулку: ${RK.map(k=>RES[k].e+MEET[k]).join(' ')}`:'Вы взялись за руки 💞')}else toast('Отпустили руки');placeAvatars()}
+function onMateWalk(o){const prev=mateW.on?{i:mateW.i,j:mateW.j}:null;const was=mateLive();mateW=o;
+  if(!was&&mateLive()&&walk.on)toast(`${NAMES[other()]} ${she(other(),'вышел','вышла')} погулять 🚶`);
+  if(walk.on&&mateLive()){
+    if(o.hold&&!walk.hold&&near(walk,o)){walk.hold=true;const got=meetBonus();pubWalk();confetti(18,['💞','💛']);toast(`${NAMES[other()]} ${she(other(),'взял','взяла')} тебя за руку 💞${got?' Бонус за прогулку!':''}`)}
+    else if(!o.hold&&walk.hold){walk.hold=false}
+    else if(walk.hold&&o.hold&&prev&&!near(walk,o)){const x0=ctr(walk.i,walk.j)[0];walk.i=prev.i;walk.j=prev.j;walk.fx=ctr(walk.i,walk.j)[0]<x0?1:-1;me.wpos=[walk.i,walk.j];walk.busy++;pubWalk()}}
+  placeAvatars()}
 function curGoal(){return goalAt(weekIdx())}
 function goalChip(){const el=$('#goal');if(!el)return;const g=curGoal(),S=gState(g);const old=[];for(let n=0;n<g.idx;n++){const G=goalAt(n);const s2=gState(G);if(s2.done&&!s2.placed)old.push(G)}
   el.style.display=mode?'none':'flex';el.classList.toggle('ready',(S.done&&!S.placed)||old.length>0);
@@ -743,6 +896,9 @@ function openHelp(){modal(`<h2 class="mh">Как играть</h2>
   <p class="p">🔨 «Строить» или нажми на пустую клетку. Нажми на постройку, чтобы переставить или убрать её.</p>
   <p class="p">📍 Самое главное: <b>Наши места</b>. Офис, где вы познакомились, кафе первого свидания, лавочка первого поцелуя, ваш дом и любые свои места с датой и подписью. Из них получается карта ваших мест.</p>
   <p class="p">🪚 Лесопилка и другие постройки во вкладке «Доход» делают посылки больше и раз в ${HARVEST_H} ч дают урожай.</p>
+  <p class="p">💬 Каждый день у жителей три просьбы: посадить деревья, поставить лавочку у пруда и всё такое. За выполненные награда.</p>
+  <p class="p">🚶 Кнопка с человечком справа: гулять по городу. Если вы гуляете одновременно, вы видите друг друга. Подойди и нажми на второго, чтобы взяться за руки и получить бонус.</p>
+  <p class="p">🍂 У города есть времена года: зимой снег, весной сакура, летом пляж, осенью листопад. В «Стройке» есть вкладка с постройками сезона.</p>
   <p class="p">🏆 Каждую неделю есть общая цель: каток, ёлка на площади, сцена с салютом. Её строят только вдвоём, и каждый вкладывает свою часть. Кнопка цели внизу карты.</p>
   <p class="p">🎁 Другие игры тоже помогают: за загадки Домика, окошки календаря и дни с Пончиком в посылке появляются подарки.</p>
   <p class="p">✨ Чем уютнее город, тем он больше: растёт остров и открываются новые постройки. Пончик тоже тут гуляет, его можно погладить.</p>
