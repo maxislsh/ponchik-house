@@ -619,7 +619,7 @@ function openMenu(){const z=cozy(),l=level(),nx=LEVELS[l];
     <button class="btn ghost" data-m="who">Сменить игрока или код</button>
    </div>
    <h3 style="font-size:17px;margin:18px 0 8px">Другие наши игры</h3>
-   <div class="row" style="flex-direction:column"><button class="btn ghost" data-go="../">🏠 Домик Пончика</button><button class="btn ghost" data-go="../pet/">🐱 Наш Пончик</button><button class="btn ghost" data-go="../advent/">🎄 Адвент-календарь</button></div>`);
+   <div class="row" style="flex-direction:column"><button class="btn ghost" data-go="../">🏠 Домик Пончика</button><button class="btn ghost" data-go="../pet/">🐱 Наш Пончик</button><button class="btn ghost" data-go="../advent/">🎄 Адвент-календарь</button><button class="btn ghost" data-go="../year/">🗺️ Карта нашего года</button></div>`);
   $('#mc').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goGame(b.dataset.go));
   const m=k=>$('#mc').querySelector(`[data-m="${k}"]`);
   m('help').onclick=openHelp;
