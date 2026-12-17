@@ -1,15 +1,23 @@
 name: Котик пишет в Telegram
+# GitHub запускает расписание с большими задержками, поэтому один запуск
+# работает почти 6 часов, проверяет котика каждые 5 минут и сам перезапускает себя.
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['bot/**', '.github/workflows/bot.yml']
 concurrency:
   group: ponchik-bot
   cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
 jobs:
   notify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 355
     defaults:
       run:
         working-directory: bot
@@ -19,6 +27,20 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-audit --no-fund
-      - run: node notify.mjs
+      - name: Проверять котика каждые 5 минут
         env:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
+        run: |
+          end=$((SECONDS + 20400))
+          while [ $SECONDS -lt $end ]; do
+            timeout 120 node notify.mjs || echo "run failed"
+            sleep 300
+          done
+      - name: Перезапустить себя
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/bot.yml/dispatches" \
+            -d '{"ref":"main"}'
