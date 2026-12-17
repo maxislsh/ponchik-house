@@ -128,6 +128,13 @@ textarea{min-height:90px;resize:vertical}
 .snow i{position:absolute;top:-10px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.8;animation:sn linear infinite}
 .snow i.pt{width:7px;height:5px;border-radius:60% 0;background:#ffc0d6}
 .snow i.lf{width:auto;height:auto;background:none;font-size:13px;font-style:normal;opacity:.9}
+.snow i.rn{width:1.5px;height:13px;border-radius:1px;background:#d7ecff;opacity:.7}
+.ach{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.ach div{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:8px 6px;text-align:center}
+.ach div.off{opacity:.42;filter:grayscale(1)}
+.ach b{display:block;font-size:30px;line-height:1.2}
+.ach h3{font:800 13px Nunito,sans-serif;margin:2px 0}
+.ach span{display:block;font-size:11.5px;color:var(--soft);line-height:1.25}
 .snow i.ff{width:4px;height:4px;background:#ffe680;box-shadow:0 0 8px 2px #ffe680aa;animation:ff ease-in-out infinite alternate}
 @keyframes ff{to{transform:translate(26px,-40px);opacity:.2}}
 #av1,#av2{transition:transform .36s linear}
@@ -149,7 +156,7 @@ textarea{min-height:90px;resize:vertical}
 <div id="modal"><div id="mc"></div></div>
 <div id="toast"></div>
 <script>
-const APP_VER=5; // bump on every publish: open pages reload themselves, the bot link stays the same
+const APP_VER=6; // bump on every publish: open pages reload themselves, the bot link stays the same
 (function selfUpdate(){
   const check=()=>fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const APP_VER=(\d+)/);
     if(m&&+m[1]>APP_VER){const q=new URLSearchParams(location.search);q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString())}}).catch(()=>{});
@@ -251,7 +258,7 @@ if(!me.gifts)me.gifts={};if(!me.gc)me.gc={};if(!me.meet)me.meet={};
 /* other games: Домик (ponchikhouse), календарь (ponchikadvent), котик (ponchikpet) — read their retained progress */
 let ext=Object.assign({h:{},a:{},pt:{}},LS.get('city-ext')||{});
 const HFIN=[4,8,12,18];
-const GIFT={h:{b:3,w:3,f:2,h:2},hf:{b:6,w:6,f:5,h:5},a:{b:1,w:1,f:2,h:2},p:{f:1,h:2},o:{b:3,w:3,f:3,h:4}};
+const GIFT={h:{b:3,w:3,f:2,h:2},hf:{b:6,w:6,f:5,h:5},a:{b:1,w:1,f:2,h:2},p:{f:1,h:2},o:{b:3,w:3,f:3,h:4},e:{b:2,w:2,f:3,h:3},A:{f:2,h:5}};
 /* residents: three small requests a day, the same on both phones */
 const ORD=[
  {id:'trees',e:'👵',who:'Бабушка Зина',t:'Посадите два деревца, чтобы было где гулять.',kind:['tree','pine','sakura','appletree'],n:2},
@@ -337,6 +344,67 @@ function gain(o){RK.forEach(k=>me.earn[k]=(me.earn[k]||0)+(o[k]||0))}
 function costHTML(cost,check){const p=pool();return RK.filter(k=>cost[k]).map(k=>`<span class="${check&&cost[k]>p[k]?'no':''}">${RES[k].e}${cost[k]}</span>`).join('')||'<span>бесплатно</span>'}
 function parcelFor(){const base=DAILY[me.p]||DAILY[1];const o={};const lb=Math.floor((level()-1)/2);RK.forEach(k=>o[k]=base[k]+lb);
   CAT.filter(c=>c.prod).forEach(c=>{o[c.prod]+=PROD_GIVE*count(c.k)});return o}
+/* ===== event of the day: the same surprise on both phones ===== */
+const EVENTS=[
+ {k:'rain',n:'Тёплый дождик',e:'🌈',sea:['sp','su','a'],hint:'Прошёл дождик! Найди радугу над островом и нажми на неё.',got:'Радуга! Цветы политы 🌷'},
+ {k:'circus',n:'Приехал цирк',e:'🎪',hint:'В город на один день приехал цирк! Найди шатёр на карте.',got:'Цирк подарил билеты и сладкую вату 🎪'},
+ {k:'kite',n:'Воздушный змей',e:'🪁',sea:['sp','su','a'],hint:'Над городом летает воздушный змей. Поймай его!',got:'Поймали змея! 🪁'},
+ {k:'stars',n:'Звездопад',e:'🌠',hint:'Сегодня звездопад. Поймай падающую звезду и загадай желание.',got:'Желание загадано ✨'},
+ {k:'post',n:'Почтальон',e:'📮',hint:'По городу ходит почтальон с посылкой. Найди его!',got:'Почтальон принёс подарок 📦'},
+ {k:'sleigh',n:'Сани Деда Мороза',e:'🛷',sea:['w'],hint:'Над городом пролетают сани Деда Мороза! Нажми на них.',got:'Дед Мороз оставил подарок 🎁'},
+];
+function eventFor(dk){const o=qs.get('event');if(o)return EVENTS.find(e=>e.k===o)||null;const d=new Date(dk+'T12:00:00');const sea=seasonOf(d);const r=rnd('ev'+dk);if(r()<.3)return null;const el=EVENTS.filter(e=>!e.sea||e.sea.includes(sea));return el[Math.floor(r()*el.length)]}
+let EVENT=null;
+function evTile(L){const free=[];for(let a=0;a<L.N;a++)for(let b=0;b<L.N;b++)if(!L.occ[a+','+b])free.push([a,b]);if(!free.length)return null;return free[Math.floor(rnd('evp'+today())()*free.length)]}
+function evDone(){return !!giftsAll()['e'+today()]}
+function evSVG(L){const E=EVENT;if(!E||evDone())return'';const N=L.N;const top=iso(0,0),mid=ctr(N/2-.5,N/2-.5);
+  if(E.k==='rain'){const cx=mid[0],cy=mid[1]-30,cols=['#ff5d73','#ffb36b','#ffe066','#7ee8a2','#7cc6ff','#b39bff'];
+    return `<g data-ev="1" opacity=".75">${cols.map((c,n)=>`<path d="M${f1(cx-N*24+n*5)},${f1(cy+30)} A${f1(N*24-n*5)},${f1(N*20-n*5)} 0 0 1 ${f1(cx+N*24-n*5)},${f1(cy+30)}" stroke="${c}" stroke-width="5.5" fill="none"/>`).join('')}<path d="M${f1(cx-N*24)},${f1(cy+30)} A${f1(N*24)},${f1(N*20)} 0 0 1 ${f1(cx+N*24)},${f1(cy+30)}" stroke="transparent" stroke-width="40" fill="none"/></g>`}
+  if(E.k==='kite'||E.k==='sleigh'||E.k==='stars'){const y=top[1]-30;const x0=-N*TW/2-40,x1=N*TW/2+40;
+    const body=E.k==='kite'?`<path d="M0,-12 L9,0 L0,14 L-9,0z" fill="#ff6b8b"/><path d="M0,-12 L0,14 M-9,0 L9,0" stroke="#fff" stroke-width="1"/><path d="M0,14 q-6,8 2,14 q8,6 0,14" stroke="#fff" stroke-width="1.2" fill="none"/><circle r="26" fill="transparent"/>`
+      :E.k==='sleigh'?`<text font-size="26" text-anchor="middle" dominant-baseline="central">🛷</text><text x="-26" y="-4" font-size="18" text-anchor="middle" dominant-baseline="central">🦌</text><circle r="28" fill="transparent"/>`
+      :`<path d="M0,0 l30,-12" stroke="#fff6c2" stroke-width="2" stroke-linecap="round" opacity=".7"/><text font-size="22" text-anchor="middle" dominant-baseline="central">⭐</text><circle r="26" fill="transparent"/>`;
+    const dur=E.k==='kite'?14:E.k==='sleigh'?11:8;const path=E.k==='stars'?`${x1},${y-40};${x0},${y+60}`:`${x0},${y};${(x0+x1)/2},${y-26};${x1},${y+8}`;
+    return `<g data-ev="1"><animateTransform attributeName="transform" type="translate" values="${path}" dur="${dur}s" repeatCount="indefinite"/><g class="bob">${body}</g></g>`}
+  const t=evTile(L);if(!t)return'';const [cx,cy]=ctr(t[0],t[1]);
+  if(E.k==='circus'){let g='';for(let n=0;n<8;n++){const a0=Math.PI*n/8,a1=Math.PI*(n+1)/8;g+=`<polygon points="${P([[cx-22*Math.cos(a0),cy-10+5*Math.sin(a0)],[cx-22*Math.cos(a1),cy-10+5*Math.sin(a1)],[cx,cy-44]])}" fill="${C(n%2?'#e63946':'#fff')}"/>`}
+    return `<g data-ev="1"><ellipse cx="${cx}" cy="${cy}" rx="22" ry="10" fill="${C('#fff1d6')}"/><rect x="${cx-22}" y="${cy-12}" width="44" height="12" fill="${C('#e63946')}"/><path d="M${cx-5},${cy} l5,-10 l5,10z" fill="#3a2a1a"/>${g}<path d="M${cx},${cy-44} l0,-9 l8,3 l-8,3" fill="${C('#ffc857')}" stroke="${C('#8a5a3c')}"/><g class="bob">${emo(cx+18,cy-40,'🎈',11)}</g></g>`}
+  if(E.k==='post')return `<g data-ev="1" class="bob">${personD0('#3d6fd8','#3a2a1a',cx,cy)}${emo(cx+9,cy-14,'📦',10)}${emo(cx,cy-36,'❗',11)}<circle cx="${cx}" cy="${cy-14}" r="18" fill="transparent"/></g>`;
+  return''}
+function personD0(body,hair,x,y){return `<g transform="translate(${x},${y})"><ellipse cx="0" cy="1" rx="6" ry="2.6" fill="#000" opacity=".18"/><rect x="-3.2" y="-7" width="2.4" height="7" fill="${C('#3d3650')}"/><rect x=".8" y="-7" width="2.4" height="7" fill="${C('#3d3650')}"/><rect x="-4.6" y="-16" width="9.2" height="10.5" rx="3.6" fill="${C(body)}"/><circle cx="0" cy="-20.5" r="4.8" fill="${C('#ffd9b8')}"/><rect x="-5.5" y="-27" width="11" height="4" rx="1.5" fill="${C(body)}"/></g>`}
+function claimEvent(){const E=EVENT;if(!E||evDone())return;me.gifts['e'+today()]=me.p;save();publish();confetti(24,[E.e,'✨','💛']);buzz('heavy');resBar('h');
+  toast(`${E.got} ${RK.map(k=>RES[k].e+GIFT.e[k]).join(' ')}`);drawMap();checkAch()}
+function evAnnounce(){const E=EVENT;const t=today();if(!E||evDone()||me.evSeen===t)return;me.evSeen=t;save();setTimeout(()=>toast(`${E.e} ${E.hint}`),900)}
+
+/* ===== achievements ===== */
+const ACH=[
+ {k:'first',e:'🧱',n:'Первый кирпич',d:'Построить что-нибудь',v:()=>live().some(it=>it.by)?1:0,need:1},
+ {k:'places3',e:'📍',n:'Наши места',d:'3 места на карте',v:()=>live().filter(it=>CK[it.k].place).length,need:3},
+ {k:'places10',e:'🗺️',n:'Карта нашей любви',d:'10 мест на карте',v:()=>live().filter(it=>CK[it.k].place).length,need:10},
+ {k:'main',e:'💖',n:'Всё самое главное',d:'Офис, кафе свидания, место поцелуя, наш дом и домик Пончика',v:()=>['office','datecafe','kiss','home','ponchik'].filter(k=>count(k)).length,need:5},
+ {k:'hand1',e:'🤝',n:'За ручку',d:'Взяться за руки на прогулке',v:()=>meetDays(),need:1},
+ {k:'hand10',e:'💞',n:'Неразлучники',d:'Гулять за руку 10 разных дней',v:()=>meetDays(),need:10},
+ {k:'ord5',e:'💬',n:'Добрые соседи',d:'Выполнить 5 просьб жителей',v:()=>Object.keys(giftsAll()).filter(k=>k[0]==='o').length,need:5},
+ {k:'ord30',e:'🎖️',n:'Мэры года',d:'Выполнить 30 просьб жителей',v:()=>Object.keys(giftsAll()).filter(k=>k[0]==='o').length,need:30},
+ {k:'goal1',e:'🏆',n:'Вместе строим',d:'Закончить цель недели',v:()=>goalsDone(),need:1},
+ {k:'goal5',e:'🏗️',n:'Строители мечты',d:'Закончить 5 целей недели',v:()=>goalsDone(),need:5},
+ {k:'lvl3',e:'🏘️',n:'Посёлок',d:'Дорасти до посёлка',v:()=>level(),need:3},
+ {k:'lvl5',e:'🏙️',n:'Настоящий город',d:'Дорасти до города',v:()=>level(),need:5},
+ {k:'lvl8',e:'🌟',n:'Город мечты',d:'Дорасти до города мечты',v:()=>level(),need:8},
+ {k:'streak7',e:'🔥',n:'Неделя вместе',d:'7 дней подряд открывать посылки оба',v:()=>Math.max(streak(),me.bestStreak||0),need:7},
+ {k:'ev5',e:'🌈',n:'Охотники за чудесами',d:'Поймать 5 событий дня',v:()=>Object.keys(giftsAll()).filter(k=>k[0]==='e').length,need:5},
+ {k:'games',e:'🎮',n:'Все игры вместе',d:'Получить 10 подарков из других игр',v:()=>Object.keys(giftsAll()).filter(k=>'hap'.includes(k[0])).length,need:10},
+ {k:'name',e:'✏️',n:'Крёстные',d:'Придумать городу название',v:()=>(me.cname.ts||0)>0?1:0,need:1},
+ {k:'notes',e:'💌',n:'Записочки',d:'Оба повесили записку на доску',v:()=>(me.note.t&&(mate.note||{}).t)?1:0,need:1},
+];
+function meetDays(){const s=new Set(Object.keys(me.meet||{}));Object.keys(mate.meet||{}).forEach(k=>s.add(k));return s.size}
+function goalsDone(){let n=0;for(let i=0;i<=weekIdx();i++)if(gState(goalAt(i)).done)n++;return n}
+function checkAch(){if(!me.p)return;const g=giftsAll();const st=streak();if(st>(me.bestStreak||0))me.bestStreak=st;const neu=[];
+  ACH.forEach(a=>{if(!g['A'+a.k]&&a.v()>=a.need){me.gifts['A'+a.k]=me.p;neu.push(a)}});
+  if(neu.length){save();publish();confetti(20,['🏅','✨','💛']);buzz('heavy');resBar('h');toast(neu.length===1?`🏅 Достижение «${neu[0].n}»! +${GIFT.A.h} 💛 +${GIFT.A.f} 🌷`:`🏅 Сразу ${neu.length} достижения! +${GIFT.A.h*neu.length} 💛`)}}
+function openAch(){const g=giftsAll();const got=ACH.filter(a=>g['A'+a.k]).length;
+  modal(`<h2 class="mh">🏅 Достижения ${got} из ${ACH.length}</h2><p class="p soft" style="font-size:14px">Общие на двоих. За каждое +${GIFT.A.h} 💛 и +${GIFT.A.f} 🌷 в город.</p>
+   <div class="ach">${ACH.map(a=>{const on=g['A'+a.k];const v=Math.min(a.v(),a.need);return `<div class="${on?'':'off'}"><b>${a.e}</b><h3>${esc(a.n)}</h3><span>${esc(a.d)}${!on&&a.need>1?` · ${v}/${a.need}`:''}</span></div>`}).join('')}</div>`)}
 function streak(){let n=0;const d=now();const both=k=>me.claims[k]&&(mate.claims||{})[k];
   if(!both(dkey(d)))d.setDate(d.getDate()-1);
   while(both(dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
@@ -390,6 +458,7 @@ function connect(){
       for(const id in (o.items||{})){const it=o.items[id];if(it.by===p&&!it.del&&!(prev.items||{})[id]&&CK[it.k])toast(`${NAMES[p]} ${she(p,'построил','построила')}: ${it.name||CK[it.k].n} ${CK[it.k].e}`)}
       for(const g in (o.gc||{})){if(gsum(o.gc[g]||{})>gsum((prev.gc||{})[g]||{})){const G=goalAt(+g.slice(1));mate=prev;const was=gState(G).done;mate=o;const st2=gState(G);
         toast(st2.done&&!was?`${G.n}: готово! Вы сделали это вдвоём 🎉`:`${NAMES[p]} ${she(p,'вложил','вложила')} ресурсы в «${G.n}» 🏗️`)}}
+      {const ek='e'+today();if((o.gifts||{})[ek]&&!(prev.gifts||{})[ek]&&!me.gifts[ek]){const E=eventFor(today());if(E)toast(`${NAMES[p]} ${she(p,'нашёл','нашла')}: ${E.n} ${E.e}. Подарок уже в городе!`)}}
       const t=today();if((o.claims||{})[t]&&!(prev.claims||{})[t])toast(`${NAMES[p]} ${she(p,'открыл','открыла')} свою посылку 🎁`);
       if(o.note&&o.note.ts>((prev.note||{}).ts||0)&&o.note.t)toast(`${NAMES[p]} ${she(p,'оставил','оставила')} записку 💌`);
     }
@@ -586,6 +655,7 @@ function mapSVG(){const L=layout(),N=L.N;const h=now().getHours();NIGHT=qs.get('
     top+=`<g data-id="${it.id}"><rect x="${f1(cx-w/2)}" y="${f1(y-8)}" width="${f1(w)}" height="15" rx="7.5" fill="#2a1c3b" opacity=".86"/><path d="M${cx-3},${f1(y+7)} l3,4 l3,-4z" fill="#2a1c3b" opacity=".86"/><text x="${cx}" y="${f1(y+2.6)}" font-size="8.4" font-weight="800" text-anchor="middle" fill="#fff" font-family="Nunito,sans-serif">${esc(name)}</text></g>`});
   const t=Date.now();L.list.filter(it=>CK[it.k].prod&&t-(me.hv[it.id]||0)>HARVEST_H*36e5).forEach(it=>{const [cx,cy]=ctr(it.i,it.j);const y=cy-(CK[it.k].top||40)-8;
     top+=`<g data-hv="${it.id}" class="bob"><circle cx="${cx}" cy="${y}" r="11" fill="#fff" stroke="#ffc857" stroke-width="2"/>${emo(cx,y+.5,RES[CK[it.k].prod].e,12)}</g>`});
+  EVENT=eventFor(today());top+=evSVG(L);
   g+=`<g>${top}</g>`;
   return g}
 let showPins=true;
@@ -601,9 +671,9 @@ function catStep(){if(!$('#objs')||document.visibilityState!=='visible')return;c
 setInterval(catStep,2600);
 
 function drawMap(){const svg=$('#map');if(!svg)return;svg.innerHTML=mapSVG();placeCat();$('#mapw').classList.toggle('night',NIGHT);
-  const sn=$('#snow');const pk=(SNOW?'w':SEASON)+(NIGHT?'n':'');if(sn&&sn.dataset.k!==pk){sn.dataset.k=pk;const R2=Math.random;
+  const sn=$('#snow');const pk=(SNOW?'w':SEASON)+(NIGHT?'n':'')+(EVENT&&EVENT.k==='rain'&&!evDone()?'r':'');if(sn&&sn.dataset.k!==pk){sn.dataset.k=pk;const R2=Math.random;
     const fall=(n,cls,inner='')=>Array.from({length:n},(_,k)=>`<i class="${cls}" style="left:${(k*100/n+R2()*4).toFixed(1)}%;animation-duration:${(6+R2()*6).toFixed(1)}s;animation-delay:-${(R2()*9).toFixed(1)}s;opacity:${(.5+R2()*.5).toFixed(2)}">${inner}</i>`).join('');
-    sn.innerHTML=SNOW?fall(22,''):SEASON==='sp'?fall(14,'pt'):SEASON==='a'?fall(9,'lf','🍂'):SEASON==='su'&&NIGHT?Array.from({length:12},()=>`<i class="ff" style="left:${(R2()*90).toFixed(1)}%;top:${(30+R2()*60).toFixed(1)}%;animation-duration:${(2+R2()*3).toFixed(1)}s"></i>`).join(''):''}
+    sn.innerHTML=EVENT&&EVENT.k==='rain'&&!evDone()?fall(40,'rn').replace(/animation-duration:[\d.]+s/g,()=>'animation-duration:'+(1+Math.random()).toFixed(2)+'s'):SNOW?fall(22,''):SEASON==='sp'?fall(14,'pt'):SEASON==='a'?fall(9,'lf','🍂'):SEASON==='su'&&NIGHT?Array.from({length:12},()=>`<i class="ff" style="left:${(R2()*90).toFixed(1)}%;top:${(30+R2()*60).toFixed(1)}%;animation-duration:${(2+R2()*3).toFixed(1)}s"></i>`).join(''):''}
   placeAvatars()}
 
 /* gestures: drag to pan, pinch to zoom, tap to act */
@@ -630,7 +700,8 @@ function clampView(){const B=bounds();view.cx=Math.max(B.x0,Math.min(B.x1,view.c
 function zoomTo(w){const B=bounds();view.w=Math.max(150,Math.min((B.x1-B.x0)*1.6,w));clampView();applyView()}
 function tap(cx,cy){const el=document.elementFromPoint(cx,cy);const pt=svgPoint(cx,cy);const [i,j]=tileAt(pt.x,pt.y);const L=layout();const inside=i>=0&&j>=0&&i<L.N&&j<L.N;
   if(mode){if(!inside)return;mode.tile=[i,j];buzz();drawMap();placeUI();return}
-  if(walk.on&&!mode){if(el&&el.closest&&el.closest('#av'+other()))return holdHands();if(inside)walkTo(i,j);return}
+  if(walk.on&&!mode){if(el&&el.closest&&el.closest('[data-ev]'))return claimEvent();if(el&&el.closest&&el.closest('#av'+other()))return holdHands();if(inside)walkTo(i,j);return}
+  if(el&&el.closest&&el.closest('[data-ev]'))return claimEvent();
   if(el&&el.closest){const hv=el.closest('[data-hv]');if(hv)return harvest(hv.dataset.hv);
     if(el.closest('#cat')){buzz('soft');return toast(['Мяу! 🐾','Пончик гуляет по городу','Мрр, тут уютно 💛','Пончик проверяет стройку 🔨'][Math.floor(Math.random()*4)])}
     const g=el.closest('[data-id]');if(g&&me.items[g.dataset.id])return openItem(g.dataset.id)}
@@ -669,7 +740,7 @@ function render(){const app=$('#app');
     $('#menu').onclick=openMenu;bindMap();fitView();applyView()}
   else{const t=$('.top');t.outerHTML=header();$('#menu').onclick=openMenu}
   const lv=level();if(lv>(me.lvl||1)){me.lvl=lv;me.N=Math.max(me.N,SIZE(lv));save();fitView();applyView()}
-  resBar();drawMap();status();placeUI();
+  resBar();drawMap();status();placeUI();evAnnounce();clearTimeout(render.ach);render.ach=setTimeout(checkAch,1500);
   const t=today();const canClaim=!me.claims[t]||pendingGifts().length>0;const duo=me.claims[t]&&(mate.claims||{})[t]&&!me.claims[t].duo;const newNote=mate.note&&mate.note.t&&(mate.note.ts||0)>(me.seenNote||0);
   $('#bar').innerHTML=`<button class="${canClaim||duo?'main':''}" id="bGift"><b>🎁</b>Посылка${canClaim||duo?'<i class="dot"></i>':''}</button><button id="bBuild"><b>🔨</b>Строить</button><button id="bPlaces"><b>📍</b>Наши места</button><button id="bNotes"><b>💌</b>Записки${newNote?'<i class="dot"></i>':''}</button>`;
   goalChip();ordChip();
@@ -876,6 +947,7 @@ function openMenu(){const z=cozy(),l=level(),nx=LEVELS[l];
    <p class="p soft">Ты: <b style="color:var(--ink)">${NAMES[me.p]}</b>, код комнаты: <b style="color:var(--ink)">${esc(me.code)}</b></p>
    <div class="row" style="flex-direction:column">
     <button class="btn ghost" data-m="name">✏️ Назвать город</button>
+    <button class="btn ghost" data-m="ach">🏅 Достижения ${ACH.filter(a=>giftsAll()['A'+a.k]).length} из ${ACH.length}</button>
     <button class="btn ghost" data-m="help">Как играть</button>
     <button class="btn ghost" data-m="fit">🗺️ Показать весь остров</button>
     <button class="btn ghost" data-m="who">Сменить игрока или код</button>
@@ -884,7 +956,7 @@ function openMenu(){const z=cozy(),l=level(),nx=LEVELS[l];
    <div class="row" style="flex-direction:column"><button class="btn ghost" data-go="../">🏠 Домик Пончика</button><button class="btn ghost" data-go="../pet/">🐱 Наш Пончик</button><button class="btn ghost" data-go="../advent/">🎄 Адвент-календарь</button><button class="btn ghost" data-go="../year/">🗺️ Карта нашего года</button></div>`);
   $('#mc').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goGame(b.dataset.go));
   const m=k=>$('#mc').querySelector(`[data-m="${k}"]`);
-  m('help').onclick=openHelp;
+  m('help').onclick=openHelp;m('ach').onclick=openAch;
   m('fit').onclick=()=>{fitView();applyView();closeModal()};
   m('who').onclick=()=>{me.p=0;save();closeModal();try{mq&&mq.end(true)}catch(e){}mq=null;$('#app').innerHTML='';render()};
   m('name').onclick=()=>{modal(`<h2 class="mh">Как назовём город?</h2><input type="text" id="cn" maxlength="28" value="${esc(me.cname.t||'')}"><div class="row" style="margin-top:12px"><button class="btn" id="cs">Сохранить</button></div>`);
@@ -898,6 +970,8 @@ function openHelp(){modal(`<h2 class="mh">Как играть</h2>
   <p class="p">🪚 Лесопилка и другие постройки во вкладке «Доход» делают посылки больше и раз в ${HARVEST_H} ч дают урожай.</p>
   <p class="p">💬 Каждый день у жителей три просьбы: посадить деревья, поставить лавочку у пруда и всё такое. За выполненные награда.</p>
   <p class="p">🚶 Кнопка с человечком справа: гулять по городу. Если вы гуляете одновременно, вы видите друг друга. Подойди и нажми на второго, чтобы взяться за руки и получить бонус.</p>
+  <p class="p">🌈 Почти каждый день в городе событие: дождь с радугой, цирк, воздушный змей, звездопад, почтальон или сани Деда Мороза. Найди его на карте и нажми, будет подарок. Событие одно на двоих, кто первый нашёл, тот и забрал.</p>
+  <p class="p">🏅 В меню есть полка достижений. За каждое достижение город получает награду.</p>
   <p class="p">🍂 У города есть времена года: зимой снег, весной сакура, летом пляж, осенью листопад. В «Стройке» есть вкладка с постройками сезона.</p>
   <p class="p">🏆 Каждую неделю есть общая цель: каток, ёлка на площади, сцена с салютом. Её строят только вдвоём, и каждый вкладывает свою часть. Кнопка цели внизу карты.</p>
   <p class="p">🎁 Другие игры тоже помогают: за загадки Домика, окошки календаря и дни с Пончиком в посылке появляются подарки.</p>
