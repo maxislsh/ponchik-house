@@ -10,7 +10,7 @@ const URL = 'https://maxislsh.github.io/ponchik-house/pet/';
 const H = 36e5, WIN = 50 * H, now = +process.env.NOW || Date.now();
 const DECAY = { f: 100 / 14, m: 100 / 18, c: 100 / 40 };
 const FOODS = { milk: [20, 5, '🥛'], fish: [40, 0, '🐟'], shrimp: [30, 12, '🍤'], chicken: [60, 5, '🍗'], cake: [25, 35, '🍰'], caviar: [70, 25, '🍣'] };
-const EFFECT = { walk: () => ({ m: 25, f: -10 }), sleep: () => ({ m: 10 }), guest: () => ({ m: 20 }), feed: k => ({ f: (FOODS[k] || [30])[0], m: (FOODS[k] || [0, 0])[1] }), play: () => ({ m: 30, f: -5, c: -6 }), wash: () => ({ c: 75, m: -4 }), pet: () => ({ m: 8 }) };
+const EFFECT = { sick: () => ({ m: -15 }), med: () => ({ m: 5 }), train: () => ({ m: 15, f: -3 }), walk: () => ({ m: 25, f: -10 }), sleep: () => ({ m: 10 }), guest: () => ({ m: 20 }), feed: k => ({ f: (FOODS[k] || [30])[0], m: (FOODS[k] || [0, 0])[1] }), play: () => ({ m: 30, f: -5, c: -6 }), wash: () => ({ c: 75, m: -4 }), pet: () => ({ m: 8 }) };
 
 const tg = async (method, body) => {
   if (DRY) { console.log('[dry]', method, JSON.stringify(body).slice(0, 300)); return { ok: true, result: [] }; }
@@ -54,8 +54,8 @@ const pub = (t, o) => new Promise(r => client.publish(t, JSON.stringify(o), { qo
 const dkey = (t, tz) => { const d = new Date(t + tz * 6e4); return d.toISOString().slice(0, 10); };
 const hourOf = (t, tz) => new Date(t + tz * 6e4).getUTCHours();
 const isM = p => p !== 2;
-const VERB = { walk: p => isM(p) ? 'отпустил гулять' : 'отпустила гулять', feed: p => isM(p) ? 'покормил' : 'покормила', play: p => isM(p) ? 'поиграл с' : 'поиграла с', wash: p => isM(p) ? 'помыл' : 'помыла', pet: p => isM(p) ? 'погладил' : 'погладила', sleep: p => isM(p) ? 'уложил спать' : 'уложила спать', litter: p => isM(p) ? 'убрал лоток у' : 'убрала лоток у', guest: p => isM(p) ? 'позвал Ириску в гости к' : 'позвала Ириску в гости к' };
-const ACC = { play: 'Пончиком', guest: 'Пончику' };
+const VERB = { med: p => isM(p) ? 'дал лекарство' : 'дала лекарство', train: p => isM(p) ? 'позанимался с' : 'позанималась с', walk: p => isM(p) ? 'отпустил гулять' : 'отпустила гулять', feed: p => isM(p) ? 'покормил' : 'покормила', play: p => isM(p) ? 'поиграл с' : 'поиграла с', wash: p => isM(p) ? 'помыл' : 'помыла', pet: p => isM(p) ? 'погладил' : 'погладила', sleep: p => isM(p) ? 'уложил спать' : 'уложила спать', litter: p => isM(p) ? 'убрал лоток у' : 'убрала лоток у', guest: p => isM(p) ? 'позвал Ириску в гости к' : 'позвала Ириску в гости к' };
+const ACC = { play: 'Пончиком', guest: 'Пончику', med: 'Пончику', train: 'Пончиком' };
 
 for (const r of Object.values(rooms)) {
   const ps = Object.values(r.players); if (!ps.length) continue;
@@ -95,7 +95,7 @@ for (const r of Object.values(rooms)) {
     const sendNew = o.send && o.send.k && o.send.ts > (B.seenSend[q] || (first ? now : 0));
     const noteNew = o.note && o.note.t && o.note.ts > (B.seenNote[q] || (first ? now : 0));
     if (other && other.tg && !online(other)) {
-      const acts = [...new Set(evs.filter(e => e.a !== 'pet' || evs.length === 1).map(e => e.a))];
+      const acts = [...new Set(evs.filter(e => e.a !== 'sick' && (e.a !== 'pet' || evs.length === 1)).map(e => e.a))];
       if (acts.length) {
         const food = evs.filter(e => e.a === 'feed').map(e => (FOODS[e.k] || [])[2]).filter(Boolean).slice(-1)[0] || '';
         const parts = acts.map(a => `${VERB[a] ? VERB[a](q) : a} ${ACC[a] || pname === 'Пончик' ? (ACC[a] || 'Пончика') : 'котика'}${a === 'feed' && food ? ' ' + food : ''}`);
@@ -119,7 +119,11 @@ for (const r of Object.values(rooms)) {
   const awayH = last ? (now - last) / H : 0;
   const daysToNY = Math.round((Date.UTC(+today.slice(0, 4) + 1, 0, 1) - Date.parse(today + 'T00:00:00Z')) / 864e5);
   const season = md >= '12-01' || md <= '01-15';
+  const allEv = ps.flatMap(o => (o.ev || []).map(e => ({ ...e, p: o.p }))).filter(e => e.ts > now - 50 * H).sort((a, b) => a.ts - b.ts);
+  const sk = allEv.filter(e => e.a === 'sick').slice(-1)[0], meds = sk ? allEv.filter(e => e.a === 'med' && e.ts > sk.ts) : [];
+  const medBy = new Set(meds.map(e => e.p)), sick = !!sk && !(medBy.size >= 2 || meds.length >= 3) && now - sk.ts < 48 * H;
   if (!quiet) {
+    if (sick) for (const o of chats) if (!medBy.has(o.p) && due('sick-' + o.p + '-' + sk.ts, 4 * H)) { mark('sick-' + o.p + '-' + sk.ts); await toOne(o, `🤧 ${pname} простыл! Ему нужно лекарство от тебя${medBy.size ? `: ${name(3 - o.p)} уже ${isM(3 - o.p) ? 'дал' : 'дала'} свою дозу` : ''}.`, 'Дать лекарство 💊'); }
     if (s.f < 10 && due('starving', 4 * H)) { mark('starving'); mark('hungry'); await toAll2(`😿😿 ${pname} очень голодный и грустно смотрит на пустую миску. Покормите его скорее!`, 'Покормить 🍽️'); }
     else if (s.f < 30 && due('hungry', 5 * H)) { mark('hungry'); await toAll2(`😿 ${pname} проголодался. Покормите его, пожалуйста!`, 'Покормить 🍽️'); }
     else if (litter >= 80 && due('litter', 8 * H)) { mark('litter'); await toAll2(`🙀 У ${acc} грязный лоток. Уберёте?`); }
