@@ -38,6 +38,13 @@ h2{font-size:21px;margin-bottom:10px}
 #catbox.t-roll{animation:troll 1.1s ease-in-out}@keyframes troll{50%{transform:translate(-50%,-14%) rotate(180deg)}100%{transform:translateX(-50%) rotate(360deg)}}
 #catbox.t-jump{animation:tjmp .9s ease-out}@keyframes tjmp{45%{transform:translate(-50%,-48%) scale(.94,1.06)}80%{transform:translate(-50%,0) scale(1.06,.94)}}
 .mode.top{top:10px;bottom:auto}
+.crop{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:10px auto;border-radius:16px;overflow:hidden;background:#000;touch-action:none}
+.crop img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;pointer-events:none;max-width:none}
+.crop .ring{position:absolute;inset:0;border:3px solid #fff8;border-radius:16px;pointer-events:none}
+.phist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+.phist button{padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:#0003;aspect-ratio:1;cursor:pointer}.phist button.on{border-color:var(--gold)}
+.phist img{width:100%;height:100%;object-fit:cover;display:block}
+.bigph{width:100%;border-radius:16px;display:block;margin:8px 0}
 .pan{display:flex;flex-wrap:wrap;gap:6px;min-height:52px;background:#ffffff12;border:2px dashed #ffffff33;border-radius:16px;padding:8px;margin:8px 0;align-items:center}
 .pan span{font-size:26px;position:relative}.pan span i{position:absolute;right:-4px;bottom:-4px;font:800 9px Nunito,sans-serif;font-style:normal;background:#2a1c3b;border-radius:6px;padding:0 3px}
 .ings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -237,7 +244,7 @@ label{display:block;font-weight:800;margin:12px 0 6px;font-size:15px}
   <div class="send"><button data-send="kiss">💋 Поцелуй</button><button data-send="hug">🤗 Обнимашка</button><button data-send="purr">🐾 Мур</button></div>
   <div class="log" id="log"></div>
 </div>
-<div id="msg" role="status" aria-live="polite"></div>
+<div id="msg" role="status" aria-live="polite"></div><input type="file" id="phfile" accept="image/*" style="display:none">
 <div id="gift" role="dialog" aria-live="polite"></div><div id="modal"><div class="card" id="mc"></div></div>
 <script>
 'use strict';
@@ -254,7 +261,7 @@ const buzz=(k='light')=>{try{tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccu
 /* ---------- my state ---------- */
 const house=LS.get('pd-state')||{};
 let me=Object.assign({v:1,id:Math.random().toString(36).slice(2,10),p:house.p||0,name:house.name||'',code:house.code||'',
-  ev:[],days:[],born:0,earned:0,spent:0,bought:{},used:{},decor:[],gifts:[],tasks:[],album:[],cnt:{},wk:{key:'',e0:0,feed:0,play:0,pet:0},rare:[],tr:{},hide:{id:'',ts:0},pot:{id:'',seed:'',ts:0},water:[],harv:[],ingGot:{},ingUsed:{},basket:[],pan:[],cooked:[],dbk:[],found:[],hideRew:[],dreams:[],souv:[],walksSeen:[],where:{v:0,ts:0},walls:[],wallp:{v:'',ts:0},send:{k:'',ts:0},seenSend:0,nyl:{t:'',ts:0},nyg:[],wear:{h:'',n:'',g:'',ts:0},pname:{v:'Пончик',ts:0},note:{t:'',ts:0},seenNote:0},LS.get('pet-state')||{});
+  ev:[],days:[],born:0,earned:0,spent:0,bought:{},used:{},decor:[],gifts:[],tasks:[],album:[],cnt:{},wk:{key:'',e0:0,feed:0,play:0,pet:0},rare:[],tr:{},hide:{id:'',ts:0},pot:{id:'',seed:'',ts:0},pics:{},pich:[],water:[],harv:[],ingGot:{},ingUsed:{},basket:[],pan:[],cooked:[],dbk:[],found:[],hideRew:[],dreams:[],souv:[],walksSeen:[],where:{v:0,ts:0},walls:[],wallp:{v:'',ts:0},send:{k:'',ts:0},seenSend:0,nyl:{t:'',ts:0},nyg:[],wear:{h:'',n:'',g:'',ts:0},pname:{v:'Пончик',ts:0},note:{t:'',ts:0},seenNote:0},LS.get('pet-state')||{});
 const save=()=>LS.set('pet-state',me);
 let mate=null, mq=null, others={}; // others: latest payload per player number (incl. my own other devices)
 
@@ -263,7 +270,7 @@ const FOODS={milk:{n:'Молочко',e:'🥛',f:20,m:5,w:'молочком',pr:
   chicken:{n:'Курочка',e:'🍗',f:60,m:5,w:'курочкой',pr:10,bowl:'#e9b07a'},cake:{n:'Тортик',e:'🍰',f:25,m:35,w:'тортиком',pr:15,bowl:'#ffd1dc'},caviar:{n:'Икра',e:'🍣',f:70,m:25,w:'икрой',pr:25,bowl:'#ff8a5c'}};
 const START_FOOD={milk:3,fish:3},START_COINS=15;
 const DECOR={yarn:{n:'Клубок',e:'🧶',pr:20,d:'Лежит на ковре'},plant:{n:'Цветок',e:'🪴',pr:25,d:'Стоит у окна'},bed:{n:'Лежанка',e:'🛏️',pr:35,d:'Мягкое место для сна'},
-  photo:{n:'Ваше фото',e:'🖼️',pr:60,d:'Вы вдвоём на стене'},
+  photo:{n:'Ваше фото',e:'🖼️',pr:60,d:'Вы вдвоём на стене. Фото можно менять'},heartf:{n:'Рамка-сердечко',e:'💗',pr:40,d:'Ещё одно ваше фото у окна'},minif:{n:'Маленькая рамка',e:'🖼️',pr:40,d:'Фото под большой рамкой'},
   garland:{n:'Гирлянда',e:'✨',pr:30,d:'Огоньки над окном'},tank:{n:'Аквариум',e:'🐠',pr:45,d:'Пончик смотрит на рыбок'},tower:{n:'Когтеточка',e:'🏰',pr:55,d:'Домик с полкой'},
 radio:{n:'Радио',e:'📻',pr:40,d:'Играет тихую музыку'}};
 const GAMES={train:{n:'Дрессировка',e:'🎓',d:'Учите Пончика трюкам вдвоём, прогресс общий'},snowball:{n:'Снежки вдвоём',e:'⛄',d:"Вживую: 30 секунд кидайтесь снежками · ⭐ за попадания",live:1,win:1},rally:{n:'Клубок вдвоём',e:'🧶',d:'Вживую: кидайте клубок друг другу · +1 ⭐ за поимку',live:1},laser:{n:'Лазерная точка',e:'🔴',d:'Поймай точку 6 раз · +4 ⭐'},catch:{n:'Поймай рыбку',e:'🐟',d:'Лови вкусное, не лови ботинки · до +15 ⭐'},memory:{n:'Мемори',e:'🃏',d:'Найди пары про вас · до +12 ⭐'},cups:{n:'Где Пончик?',e:'📦',d:'Следи за коробкой · до +12 ⭐'}};
@@ -363,7 +370,7 @@ function world(){
   // rooms
   const wh=lw('where'),where=wh&&wh.v?wh.v:1,view=viewRoom||where,owner=view===me.p?me:(others[view]||{});
   const roomDecor=new Set([...(owner.decor||[])]),rare=new Set(ps.flatMap(o=>o.rare||[]));rare.forEach(x=>roomDecor.add(x));
-  const roomWall=((owner.wallp||{}).v)||'';
+  const roomWall=((owner.wallp||{}).v)||'',roomPics=owner.pics||{};
   // growth & character
   const stage=STAGES.reduce((a,st,i)=>lvl>=st[2]?i:a,0);
   const cntAll={};ps.forEach(o=>{for(const k in (o.cnt||{}))cntAll[k]=(cntAll[k]||0)+o.cnt[k]});
@@ -380,7 +387,7 @@ function world(){
   // walk
   const wl=ev.filter(e=>e.a==='walk').slice(-1)[0],walking=!!(wl&&now-wl.ts<WALK_H*H),walksToday=tev.filter(e=>e.a==='walk').length;
   const souv=new Set(ps.flatMap(o=>(o.souv||[]).map(x=>x.k)));
-  return{garden:gardenState(ps,now),kitchen:kitchenState(ps),dbk:new Set(ps.flatMap(o=>o.dbk||[])),dreamW:ps.flatMap(o=>o.dreams||[]).find(x=>x.w===wk)||null,decorAll:new Set(ps.flatMap(o=>o.decor||[])),tr:trAll,learned:TRICKS.filter(t=>(trAll[t.id]||0)>=t.need),sick,sickTs:sk?sk.ts:0,meds,medBy,snow:cntAll.snow||0,where,view,here:view===where,owner,roomDecor,rare,roomWall,stage,cnt:cntAll,fav:fav?fav[0]:null,ch,weekly:{key:wk,g:wg,v:Math.min(wv,wg.goal),done:wv>=wg.goal,reward:wr},walk:wl,walking,walksToday,souv,litter,asleep,isNight,guest,album,walls,wallp,wallet,pantry,decor,tasks,tasksDone:tasks.every(t=>t[1]>=t[2]),s,ev,xp,born:isFinite(born)?born:now,last,streak,todayBy,wear,pname,lvl,next:LEVELS[lvl]};
+  return{roomPics,garden:gardenState(ps,now),kitchen:kitchenState(ps),dbk:new Set(ps.flatMap(o=>o.dbk||[])),dreamW:ps.flatMap(o=>o.dreams||[]).find(x=>x.w===wk)||null,decorAll:new Set(ps.flatMap(o=>o.decor||[])),tr:trAll,learned:TRICKS.filter(t=>(trAll[t.id]||0)>=t.need),sick,sickTs:sk?sk.ts:0,meds,medBy,snow:cntAll.snow||0,where,view,here:view===where,owner,roomDecor,rare,roomWall,stage,cnt:cntAll,fav:fav?fav[0]:null,ch,weekly:{key:wk,g:wg,v:Math.min(wv,wg.goal),done:wv>=wg.goal,reward:wr},walk:wl,walking,walksToday,souv,litter,asleep,isNight,guest,album,walls,wallp,wallet,pantry,decor,tasks,tasksDone:tasks.every(t=>t[1]>=t[2]),s,ev,xp,born:isFinite(born)?born:now,last,streak,todayBy,wear,pname,lvl,next:LEVELS[lvl]};
 }
 let viewRoom=+(LS.get('pet-view')||0);
 let W=world();
@@ -508,8 +515,10 @@ function roomSVG(){const D=W.roomDecor||new Set(),OW=W.view;
   <g><rect x="40" y="18" width="140" height="112" rx="10" fill="#f3e1c7"/><rect x="48" y="26" width="124" height="96" rx="6" fill="url(#sk)"/>${stars}${snow}${potSVG()}${D.has('snowman')?`<g transform="translate(146 88)"><ellipse cx="0" cy="30" rx="26" ry="6" fill="#fff"/><circle cx="0" cy="20" r="11" fill="#fff"/><circle cx="0" cy="4" r="8" fill="#fff"/><circle cx="-3" cy="2" r="1.3" fill="#333"/><circle cx="3" cy="2" r="1.3" fill="#333"/><path d="M0 5 l7 2 -7 1z" fill="#ff8a3a"/><path d="M-8 10 h16" stroke="#e8384f" stroke-width="3"/><rect x="-6" y="-10" width="12" height="8" fill="#333"/><rect x="-9" y="-3" width="18" height="2.5" fill="#333"/></g>`:''}
    <path d="M110 26 V122 M48 74 H172" stroke="#f3e1c7" stroke-width="6"/><rect x="34" y="128" width="152" height="10" rx="5" fill="#e6cfae"/>
    <path d="M40 18 Q60 70 44 132 L30 132 L30 14 Z M180 18 Q160 70 176 132 L190 132 L190 14 Z" fill="#ff8fab" opacity=".85"/></g>
-  ${D.has('photo')?`<g transform="rotate(3 287 70)"><rect x="244" y="28" width="86" height="84" rx="6" fill="#f3e1c7"/><image href="${PHOTO}" xlink:href="${PHOTO}" x="250" y="34" width="74" height="72" preserveAspectRatio="xMidYMid slice"/></g>`:`<g><rect x="252" y="40" width="70" height="56" rx="6" fill="#f3e1c7"/><rect x="258" y="46" width="58" height="44" rx="3" fill="#ffd1dc"/>
+  ${D.has('photo')?`<g transform="rotate(3 287 70)" data-frame="photo" style="cursor:pointer"><rect x="244" y="28" width="86" height="84" rx="6" fill="#f3e1c7"/>${picImg('photo',250,34,74,72)}</g>`:`<g><rect x="252" y="40" width="70" height="56" rx="6" fill="#f3e1c7"/><rect x="258" y="46" width="58" height="44" rx="3" fill="#ffd1dc"/>
    <text x="287" y="77" font-size="26" text-anchor="middle">${OW===1?'🎮':'🪞'}</text></g>`}
+  ${D.has('heartf')?`<g data-frame="heartf" style="cursor:pointer"><clipPath id="hcl"><path d="M218 70 C196 56 194 34 208 30 C214 28 218 34 218 36 C218 34 222 28 228 30 C242 34 240 56 218 70Z"/></clipPath><path d="M218 74 C192 58 190 32 207 26 C214 24 218 30 218 31 C218 30 222 24 229 26 C246 32 244 58 218 74Z" fill="#ff8fab"/><g clip-path="url(#hcl)">${picImg('heartf',194,26,48,46)}</g></g>`:''}
+  ${D.has('minif')?`<g data-frame="minif" style="cursor:pointer" transform="rotate(-3 278 140)"><rect x="252" y="120" width="52" height="40" rx="4" fill="#e6cfae"/>${picImg('minif',256,124,44,32)}</g>`:''}
   ${D.has('rainbow')?`<g transform="translate(352 112)" fill="none" stroke-width="5">${['#ff6b8b','#ffc857','#7ed6b2','#8fd3ff','#b48cff'].map((c,i)=>`<path d="M${-40+i*5} 0 A${40-i*5} ${34-i*5} 0 0 1 ${40-i*5} 0" stroke="${c}"/>`).join('')}</g>`:''}
   ${D.has('stars')?Array.from({length:16},(_,i)=>`<text x="${12+i*25}" y="${12+(i%3)*7}" font-size="${8+i%3*3}" fill="#ffe9a8">★<animate attributeName="opacity" values="1;.2;1" dur="${1.4+i%4*.5}s" repeatCount="indefinite"/></text>`).join(''):''}
   ${D.has('disco')?`<g><path d="M200 0 V22" stroke="#ccc" stroke-width="2"/><circle cx="200" cy="36" r="14" fill="#c9d3e6"/><path d="M186 36 h28 M200 22 v28 M189 28 h22 M189 44 h22" stroke="#8a94aa" stroke-width="1.2"/><circle cx="195" cy="31" r="3" fill="#fff"><animate attributeName="opacity" values="1;.2;1" dur=".8s" repeatCount="indefinite"/></circle></g>`:''}
@@ -815,13 +824,13 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.close!==undefined)return closeModal();
   if(b.id==='menu')return modal(`<h2>Меню</h2>
-    <button class="btn" data-a="album">📸 Альбом (${W.album.length})</button><button class="btn ghost" data-a="dbook">📖 Книжка снов (${W.dbk.size}/${DREAMT.length})</button>
+    <button class="btn" data-a="album">📸 Альбом (${W.album.length})</button><button class="btn ghost" data-a="photos">📷 Фото на стене</button><button class="btn ghost" data-a="dbook">📖 Книжка снов (${W.dbk.size}/${DREAMT.length})</button>
     ${new Date().getMonth()===11&&!isNY()?`<button class="btn ghost" data-a="nyletter">🎄 Новогоднее письмо${me.nyl.t?' ✓':''}</button>`:''}
     <button class="btn ghost" data-a="help">Как играть</button>
     <button class="btn ghost" data-a="setup">Игрок, имя и код комнаты</button>
     <button class="btn ghost" data-a="rename">Переименовать котика</button>
     <button class="btn ghost" data-a="invite">Позвать ${me.p===2?'Макса':'Аню'}</button>
-    <button class="btn ghost" data-a="house">🏠 Домик Пончика</button><button class="btn ghost" data-a="advent">🎄 Адвент-календарь</button><button class="btn ghost" data-a="city">🏙️ Наш город</button><button class="btn ghost" data-a="year">🗺 Карта нашего года</button><p class="muted" style="text-align:center;margin:12px 0 0">версия 14</p>`);
+    <button class="btn ghost" data-a="house">🏠 Домик Пончика</button><button class="btn ghost" data-a="advent">🎄 Адвент-календарь</button><button class="btn ghost" data-a="city">🏙️ Наш город</button><button class="btn ghost" data-a="year">🗺 Карта нашего года</button><p class="muted" style="text-align:center;margin:12px 0 0">версия 15</p>`);
   const a=b.dataset.a;
   if(b.dataset.food)return feed(b.dataset.food);
   if(b.dataset.wg)return putOn(b.dataset.wg,b.dataset.wi,b.dataset.lv,b.dataset.sn);
@@ -855,6 +864,11 @@ document.addEventListener('click',e=>{
   if(a==='med')return giveMed();
   if(a==='hide')return openHide();
   if(a==='replant'){me.harv.push(W.garden.pot.id);save();publish();W=world();return openGarden()}
+  if(a==='photos')return openPhotos();
+  if(b.dataset.fr)return openFrame(b.dataset.fr);
+  if(a==='pickph'){const f=$('#phfile');f.value='';f.click();return}
+  if(a==='hangph')return hangPhoto();
+  if(b.dataset.hist)return rehang(b.dataset.hist);
   if(a==='garden')return openGarden();if(a==='water')return waterPot();if(a==='harvest')return harvest();if(b.dataset.seed)return plant(b.dataset.seed);
   if(a==='kitchen')return openKitchen();if(a==='basket')return takeBasket();if(b.dataset.ing)return addIng(b.dataset.ing);if(b.dataset.cook)return cook(b.dataset.cook);
   if(a==='dbook')return openDBook();
@@ -906,7 +920,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&$('#mc [data-
 $('#modal').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pnm')$('[data-a="savename"]').click()});
 
 /* ---------- network ---------- */
-function payload(){return{v:1,id:me.id,p:me.p,name:me.name,ev:me.ev.slice(-90),xp:me.xp||0,days:me.days.slice(-90),born:me.born,wear:me.wear,pname:me.pname,note:me.note,earned:me.earned||0,spent:me.spent||0,bought:me.bought,used:me.used,decor:me.decor,album:me.album.slice(-80),walls:me.walls,wallp:me.wallp,send:me.send,nyl:me.nyl,tg:tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:(me.tg||0),tz:-new Date().getTimezoneOffset(),nyg:me.nyg,cnt:me.cnt,wk:me.wk,rare:me.rare,tr:me.tr,hide:me.hide,pot:me.pot,water:me.water.slice(-30),harv:me.harv.slice(-20),ingGot:me.ingGot,ingUsed:me.ingUsed,basket:me.basket.slice(-10),pan:me.pan.slice(-20),cooked:me.cooked.slice(-30),dbk:me.dbk,found:me.found.slice(-30),hideRew:me.hideRew.slice(-30),dreams:me.dreams.slice(-20),souv:me.souv,where:me.where,vw:viewRoom||W.where||me.p,lastTs:me.lastTs||0,seen:Date.now()}}
+function payload(){return{v:1,id:me.id,p:me.p,name:me.name,ev:me.ev.slice(-90),xp:me.xp||0,days:me.days.slice(-90),born:me.born,wear:me.wear,pname:me.pname,note:me.note,earned:me.earned||0,spent:me.spent||0,bought:me.bought,used:me.used,decor:me.decor,album:me.album.slice(-80),walls:me.walls,wallp:me.wallp,send:me.send,nyl:me.nyl,tg:tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:(me.tg||0),tz:-new Date().getTimezoneOffset(),nyg:me.nyg,cnt:me.cnt,wk:me.wk,rare:me.rare,tr:me.tr,hide:me.hide,pics:me.pics,pich:me.pich.slice(-16),pot:me.pot,water:me.water.slice(-30),harv:me.harv.slice(-20),ingGot:me.ingGot,ingUsed:me.ingUsed,basket:me.basket.slice(-10),pan:me.pan.slice(-20),cooked:me.cooked.slice(-30),dbk:me.dbk,found:me.found.slice(-30),hideRew:me.hideRew.slice(-30),dreams:me.dreams.slice(-20),souv:me.souv,where:me.where,vw:viewRoom||W.where||me.p,lastTs:me.lastTs||0,seen:Date.now()}}
 function publish(){if(mq&&mq.connected&&me.p&&me.code){try{mq.publish(mq.base+me.p,JSON.stringify(payload()),{qos:1,retain:true})}catch(e){}}}
 function mergeMine(o){ // my own retained copy (other device / cleared storage): union it in
   const key=e=>e.a+e.ts;const have=new Set(me.ev.map(key));let ch=false;
@@ -928,6 +942,8 @@ function mergeMine(o){ // my own retained copy (other device / cleared storage):
   (o.cooked||[]).forEach(x=>{if(!me.cooked.some(y=>y.ts===x.ts)){me.cooked.push(x);ch=true}});
   ['ingGot','ingUsed'].forEach(f=>{for(const k in (o[f]||{}))if(o[f][k]>(me[f][k]||0)){me[f][k]=o[f][k];ch=true}});
   if(o.pot&&(o.pot.ts||0)>((me.pot||{}).ts||0)){me.pot=o.pot;ch=true}
+  for(const k in (o.pics||{}))if((o.pics[k].ts||0)>((me.pics[k]||{}).ts||0)){me.pics[k]=o.pics[k];ch=true}
+  (o.pich||[]).forEach(x=>{if(!me.pich.some(y=>y.id===x.id)){me.pich.push(x);ch=true}});
   ['found','hideRew'].forEach(f=>(o[f]||[]).forEach(x=>{if(!me[f].includes(x)){me[f].push(x);ch=true}}));
   (o.dreams||[]).forEach(x=>{if(!me.dreams.some(y=>y.w===x.w)){me.dreams.push(x);ch=true}});
   if(o.hide&&(o.hide.ts||0)>((me.hide||{}).ts||0)){me.hide=o.hide;ch=true}
@@ -947,9 +963,10 @@ function connect(){
   try{mq=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId:'pp'+me.id+Math.random().toString(36).slice(2,6),clean:true,reconnectPeriod:3000,connectTimeout:10000,keepalive:30})}catch(e){mq=null;return status()}
   mq.base=base;
   try{if(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user){me.tg=tg.initDataUnsafe.user.id;save()}}catch(e){}
-  mq.on('connect',()=>{mq.subscribe(base+'+',{qos:1});publish();status()});
+  mq.on('connect',()=>{mq.subscribe(base+'+',{qos:1});phInit().then(()=>{if(mq&&mq.connected&&phBase)mq.subscribe(phBase+'+',{qos:1})});publish();status()});
   mq.on('close',status);mq.on('offline',status);
   mq.on('message',(topic,buf)=>{
+    if(phBase&&topic.startsWith(phBase)){phGot(topic.slice(phBase.length),buf);return}
     let o;try{o=JSON.parse(buf.toString())}catch(e){return}
     if(topic===base+'live'){if(o&&o.p!==me.p&&Date.now()-(o.ts||0)<15e3)onLive(o);return}
     const p=+topic.slice(base.length);if(!o||!(p===1||p===2))return;o.p=p;
@@ -976,7 +993,7 @@ setInterval(()=>{if(mate&&mate.note&&mate.note.ts>me.seenNote&&document.visibili
 function guestSVG(){return catSVG({},'happy').replace(/#f2a65a/g,'#b9b4c7').replace(/#d9843a/g,'#8e88a0').replace(/#ffe0b8/g,'#f6f3fa').replace(/#f7b778/g,'#d4cfe0').replace(' class="tail"',' class="tail" style="animation-delay:-1.3s"')}
 function putToSleep(){if(W.asleep)return;record('sleep');buzz('soft');setFace('sleep',2500);say('Спокойной ночи… мрр 🌙',3000);fxCat('💤')}
 function cleanLitter(){if(W.litter<15)return say('Лоток и так чистый ✨');const dirty=W.litter>=60;record('litter');buzz('medium');fxCat('✨');setFace('happy',1500);say(dirty?'Фух, спасибо! Так намного лучше 😺':'Чистота! Мяу');earn(2,'за чистый лоток')}
-$('#room').addEventListener('click',e=>{if(e.target.closest('[data-litter]')&&!mode)cleanLitter();if(e.target.closest('[data-pot]')&&!mode)openGarden()});
+$('#room').addEventListener('click',e=>{const fr=e.target.closest('[data-frame]');if(fr&&!mode)return openFrame(fr.dataset.frame);if(e.target.closest('[data-litter]')&&!mode)cleanLitter();if(e.target.closest('[data-pot]')&&!mode)openGarden()});
 function inviteGuest(){if(W.guest)return toast('Ириска и так в гостях');if(W.wallet<GUEST.pr)return toast(`Не хватает ${GUEST.pr-W.wallet} ⭐`);me.spent=(me.spent||0)+GUEST.pr;save();record('guest');closeModal();setFace('happy',2000);say('Ириска пришла! Ура! 😻',3000);moment('guest1','К Пончику в гости пришла Ириска','🐈')}
 
 /* ---------- courier ---------- */
@@ -987,6 +1004,57 @@ function showSend(o){me.seenSend=o.send.ts;save();const k=SEND[o.send.k];if(!k)r
   for(let i=0;i<10;i++)setTimeout(()=>{const e=document.createElement('div');e.className='fx';e.textContent=k.e;e.style.cssText=`position:fixed;left:${10+Math.random()*80}%;top:${30+Math.random()*50}%;z-index:41`;document.body.appendChild(e);setTimeout(()=>e.remove(),1500)},i*120)}
 
 /* ---------- album ---------- */
+/* ---------- photos on the wall (encrypted with the room code) ---------- */
+const FRAMES={photo:{n:'Большая рамка',dec:'photo',r:1},heartf:{n:'Рамка-сердечко',dec:'heartf',r:46/48},minif:{n:'Маленькая рамка',dec:'minif',r:32/44}};
+let phBase='',phKey=null,phCode='';const phData=Object.assign({},LS.get('pet-pics')||{});
+const b64=u=>{let s2='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=8192)s2+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s2)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function phInit(){if(!me.code||!crypto.subtle)return;if(phCode===me.code&&phKey)return;const enc=new TextEncoder();
+  const h=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('ponchik-photo-topic:'+me.code)));phBase='ponchikpet/v1/ph/'+[...h.slice(0,12)].map(x=>x.toString(16).padStart(2,'0')).join('')+'/';
+  const k=await crypto.subtle.digest('SHA-256',enc.encode('ponchik-photo-key:'+me.code));phKey=await crypto.subtle.importKey('raw',k,'AES-GCM',false,['encrypt','decrypt']);phCode=me.code}
+function phCache(id,url){phData[id]=url;const keep={};const ids=new Set([...Object.values(me.pics||{}).map(x=>x.id),...Object.values((mate&&mate.pics)||{}).map(x=>x.id),...me.pich.slice(-8).map(x=>x.id)]);
+  for(const k in phData)if(ids.has(k)||k===id)keep[k]=phData[k];LS.set('pet-pics',keep)}
+async function phGot(id,buf){try{if(!buf||!buf.length||phData[id])return;await phInit();const o=JSON.parse(buf.toString());
+  const pl=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},phKey,unb64(o.d));phCache(id,new TextDecoder().decode(pl));W=world();render();if($('#modal').classList.contains('on')&&$('#mc .phist'))refreshPhModal()}catch(e){}}
+async function phSend(id,url){await phInit();const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},phKey,new TextEncoder().encode(url));
+  const msg=JSON.stringify({iv:b64(iv),d:b64(ct)});if(mq&&mq.connected)mq.publish(phBase+id,msg,{qos:1,retain:true});else throw new Error('offline')}
+function picImg(slot,x,y,w,h){let pc=(W.roomPics||{})[slot];if(pc&&!pc.id)pc=null;const url=pc&&phData[pc.id];
+  if(url)return `<image href="${url}" xlink:href="${url}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
+  if(pc)return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffd1dc"/><text x="${x+w/2}" y="${y+h/2+6}" font-size="${Math.min(w,h)/2.4}" text-anchor="middle">⏳</text>`;
+  if(slot==='photo')return `<image href="${PHOTO}" xlink:href="${PHOTO}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffd1dc"/><text x="${x+w/2}" y="${y+h/2+6}" font-size="${Math.min(w,h)/2.4}" text-anchor="middle">📷</text>`}
+function openPhotos(){const mine=Object.keys(FRAMES).filter(k=>me.decor.includes(k));
+  if(!mine.length)return modal(`<h2>Фото на стене 📷</h2><p>В твоей комнате пока нет рамок. Купи «Ваше фото», «Рамку-сердечко» или «Маленькую рамку» в магазине (вкладка «Комната»), и туда можно будет повесить любое фото из галереи.</p><button class="btn" data-a="shop">🛒 В магазин</button>`);
+  modal(`<h2>Фото на стене 📷</h2><p class="muted">Рамки в твоей комнате. Нажми, чтобы поменять фото. ${esc(nameOf(3-me.p))} увидит его у тебя в гостях.</p>`+mine.map(k=>`<div class="rec"><span>🖼️</span><div>${FRAMES[k].n}<small>${(me.pics[k]||{}).id?'своё фото':k==='photo'?'ваше общее фото':'пока пустая'}</small></div><button data-fr="${k}">Поменять</button></div>`).join(''))}
+let phSlot='photo',crop=null;
+function openFrame(slot){phSlot=slot;const owner=W.view,own=owner===me.p;let pc=(W.roomPics||{})[slot];if(pc&&!pc.id)pc=null;const url=pc&&phData[pc.id]||(slot==='photo'&&!pc?PHOTO:'');
+  if(!own){if(!url)return toast('Тут пока пусто 📷');return modal(`<h2>${FRAMES[slot].n} у ${esc(gen(owner))}</h2><img class="bigph" src="${url}" alt="">`)}
+  const hist=me.pich.filter(x=>x.slot===slot&&phData[x.id]).slice(-8).reverse();
+  modal(`<h2>${FRAMES[slot].n}</h2>${url?`<img class="bigph" src="${url}" alt="">`:'<p class="muted">Пока пусто.</p>'}
+  <button class="btn" data-a="pickph">📷 Выбрать фото из галереи</button>
+  ${hist.length||slot==='photo'?`<h3 style="font:700 16px Comfortaa,sans-serif;margin:14px 0 4px">Висели раньше</h3><div class="phist">${slot==='photo'?`<button data-hist="orig" class="${!(me.pics.photo||{}).id?'on':''}"><img src="${PHOTO}" alt=""></button>`:''}${hist.map(x=>`<button data-hist="${x.id}" class="${(me.pics[slot]||{}).id===x.id?'on':''}"><img src="${phData[x.id]}" alt=""></button>`).join('')}</div>`:''}
+  <p class="muted">Фото сжимается и шифруется кодом вашей комнаты, никто посторонний его не увидит.</p>`)}
+function refreshPhModal(){if(crop)return;openFrame(phSlot)}
+$('#phfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const img=new Image();img.onload=()=>startCrop(img);img.onerror=()=>toast('Не получилось открыть фото');img.src=rd.result};rd.readAsDataURL(f)});
+function startCrop(img){const r=FRAMES[phSlot].r||1;
+  modal(`<h2>Подвинь фото</h2><p class="muted">Двигай пальцем, ползунок приближает.</p><div class="crop" id="crop" style="aspect-ratio:${1/r}"><img id="cimg" alt=""><div class="ring"></div></div><input type="range" id="cz" min="100" max="300" value="100" style="width:100%"><button class="btn" data-a="hangph">Повесить на стену 💞</button>`,()=>{
+    const box=$('#crop'),ci=$('#cimg');ci.src=img.src;const W0=box.clientWidth,H0=box.clientHeight,base=Math.max(W0/img.width,H0/img.height);
+    crop={img,base,z:1,x:(W0-img.width*base)/2,y:(H0-img.height*base)/2,W0,H0};
+    const apply=()=>{const sc=crop.base*crop.z,w=img.width*sc,h=img.height*sc;crop.x=Math.min(0,Math.max(crop.W0-w,crop.x));crop.y=Math.min(0,Math.max(crop.H0-h,crop.y));ci.style.transform=`translate(${crop.x}px,${crop.y}px) scale(${sc})`};apply();
+    let drag=null;box.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};box.setPointerCapture(e.pointerId)});
+    box.addEventListener('pointermove',e=>{if(!drag)return;crop.x+=e.clientX-drag.x;crop.y+=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};apply()});
+    box.addEventListener('pointerup',()=>drag=null);box.addEventListener('pointercancel',()=>drag=null);
+    $('#cz').addEventListener('input',e=>{const cx=crop.W0/2,cy=crop.H0/2,old=crop.base*crop.z;crop.z=e.target.value/100;const nw=crop.base*crop.z;crop.x=cx-(cx-crop.x)*nw/old;crop.y=cy-(cy-crop.y)*nw/old;apply()})})}
+async function hangPhoto(){if(!crop)return;const c=crop,r=FRAMES[phSlot].r||1,OW=480,OH=Math.round(480*r),cv=document.createElement('canvas');cv.width=OW;cv.height=OH;
+  const sc=c.base*c.z,k=OW/c.W0;cv.getContext('2d').drawImage(c.img,c.x*k,c.y*k,c.img.width*sc*k,c.img.height*sc*k);
+  let q=.82,url=cv.toDataURL('image/jpeg',q);while(url.length>110000&&q>.4){q-=.1;url=cv.toDataURL('image/jpeg',q)}
+  crop=null;const id=me.p+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  try{await phSend(id,url)}catch(e){return toast('Нет связи, попробуй ещё раз')}
+  phCache(id,url);me.pics[phSlot]={id,ts:Date.now()};me.pich.push({id,slot:phSlot,ts:Date.now()});
+  const old=me.pich.slice(0,-16);me.pich=me.pich.slice(-16);old.forEach(x=>{try{mq.publish(phBase+x.id,'',{qos:1,retain:true})}catch(e){}});
+  save();publish();W=world();render();closeModal();buzz('medium');moment('photo-'+id,'Новое фото на стене','📷');say('Какие вы красивые! 😻',2400);toast('📷 Фото на стене')}
+function rehang(id){me.pics[phSlot]={id:id==='orig'?'':id,ts:Date.now()};save();publish();W=world();render();openFrame(phSlot);buzz('light')}
+
 /* ---------- garden ---------- */
 function gardenState(ps,now){const pot=ps.map(o=>o.pot).filter(x=>x&&x.id).sort((a,b)=>b.ts-a.ts)[0]||null;
   if(!pot)return{pot:null};const harvested=ps.some(o=>(o.harv||[]).includes(pot.id));if(harvested)return{pot:null,last:pot};
