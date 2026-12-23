@@ -117,7 +117,7 @@ for (const r of Object.values(rooms)) {
       if (acts.length) {
         const food = evs.filter(e => e.a === 'feed').map(e => (FOODS[e.k] || [])[2]).filter(Boolean).slice(-1)[0] || '';
         const parts = acts.map(a => `${VERB[a] ? VERB[a](q) : a} ${ACC[a] || pname === 'Пончик' ? (ACC[a] || 'Пончика') : 'котика'}${a === 'feed' && food ? ' ' + food : ''}`);
-        await send(other.tg, `${name(q)} ${parts.join(', ')} 💞`);
+        /* обычные действия друг друга больше не пересылаем */
       }
       if (sendNew) { const k = { kiss: ['поцелуй', '💋'], hug: ['обнимашку', '🤗'], purr: ['мурчание', '🐾'] }[o.send.k] || ['привет', '💗']; await send(other.tg, `${k[1]} ${name(q)} передал${isM(q) ? '' : 'а'} тебе ${k[0]} через ${pname === 'Пончик' ? 'Пончика' : 'котика'}!`, 'Открыть и ответить'); }
       const hideNew = o.hide && o.hide.id && o.hide.ts > ((B.seenHide || {})[q] || (first ? now : 0)) && !(other.found || []).includes(o.hide.id);
@@ -134,34 +134,42 @@ for (const r of Object.values(rooms)) {
   const today = dkey(now, tz), md = today.slice(5);
   const P = pname === 'Пончик', acc = P ? 'Пончика' : 'котика', dat = P ? 'Пончику' : 'котику';
   const sentToday = o => B.sent['n-' + o.p + '-' + today] || 0;
-  const toOne = async (o, text, b) => { if (!o.tg || online(o) || sentToday(o) >= 5) return; B.sent['n-' + o.p + '-' + today] = sentToday(o) + 1; await send(o.tg, text, b); };
+  const toOne = async (o, text, b) => { if (!o.tg || online(o) || sentToday(o) >= 3) return; B.sent['n-' + o.p + '-' + today] = sentToday(o) + 1; await send(o.tg, text, b); };
   const toAll2 = async (text, b) => { for (const o of chats) await toOne(o, text, b); };
   const visited = o => (o.days || []).includes(today);
   const awayH = last ? (now - last) / H : 0;
   const daysToNY = Math.round((Date.UTC(+today.slice(0, 4) + 1, 0, 1) - Date.parse(today + 'T00:00:00Z')) / 864e5);
   const season = md >= '12-01' || md <= '01-15';
+  // our dates
+  let partyLine = '';
+  {
+    const [Y, M, D] = today.split('-').map(Number), yrs = Y - 2026, mo = (Y - 2026) * 12 + M - 7;
+    const bornT = Math.min(...ps.map(o => o.born || Infinity)), bd = isFinite(bornT) ? new Date(bornT + tz * 6e4) : null;
+    const bm = bd ? (Y - bd.getUTCFullYear()) * 12 + M - 1 - bd.getUTCMonth() : 0;
+    let pt = null;
+    if (md === '07-22' && yrs > 0) pt = `💞 Сегодня ${yrs} ${yrs === 1 ? 'год' : yrs < 5 ? 'года' : 'лет'}, как вы познакомились в Progress Web! ${pname} устроил праздник, загляните.`;
+    else if (md === '12-05' && yrs > 0) pt = `💋 Сегодня день вашего первого поцелуя! ${pname} приготовил праздник.`;
+    else if (D === 22 && mo > 0) pt = `🎉 Сегодня ${mo} ${mo % 10 === 1 && mo % 100 !== 11 ? 'месяц' : [2, 3, 4].includes(mo % 10) && ![12, 13, 14].includes(mo % 100) ? 'месяца' : 'месяцев'}, как вы познакомились! ${pname} надул шарики и ждёт вас с тортиком.`;
+    else if (bd && bm > 0 && D === bd.getUTCDate()) pt = `🎂 Сегодня ${pname} живёт с вами уже ${bm} ${bm % 10 === 1 && bm % 100 !== 11 ? 'месяц' : [2, 3, 4].includes(bm % 10) && ![12, 13, 14].includes(bm % 100) ? 'месяца' : 'месяцев'}! У него праздник.`;
+    partyLine = pt || '';
+  }
   const allEv = ps.flatMap(o => (o.ev || []).map(e => ({ ...e, p: o.p }))).filter(e => e.ts > now - 50 * H).sort((a, b) => a.ts - b.ts);
   const sk = allEv.filter(e => e.a === 'sick').slice(-1)[0], meds = sk ? allEv.filter(e => e.a === 'med' && e.ts > sk.ts) : [];
   const medBy = new Set(meds.map(e => e.p)), sick = !!sk && !(medBy.size >= 2 || meds.length >= 3) && now - sk.ts < 48 * H;
-  const pot = ps.map(o => o.pot).filter(x => x && x.id).sort((a, b) => b.ts - a.ts)[0]; let potNeeds = false;
+  const pot = ps.map(o => o.pot).filter(x => x && x.id).sort((a, b) => b.ts - a.ts)[0]; let potNeeds = false, potGrown = false;
   if (pot && !ps.some(o => (o.harv || []).includes(pot.id))) {
     const wd = [...new Set(ps.flatMap(o => (o.water || []).filter(w => w.id === pot.id).map(w => w.d)))].sort();
     const need = { catnip: 4, berry: 5, sun: 6 }[pot.seed] || 5, lastD = wd.length ? wd[wd.length - 1] : null;
     const gap = lastD ? Math.round((Date.parse(today) - Date.parse(lastD)) / 864e5) : 1;
-    if (wd.length >= need) { if (hr >= 10 && hr < 22 && due('harv-' + pot.id, 24 * H)) { mark('harv-' + pot.id); await toAll2('🌱 На подоконнике созрел урожай! Соберите его.', 'Собрать урожай'); } }
+    if (wd.length >= need) potGrown = true;
     if (wd.length < need && !wd.includes(today) && gap < 3) potNeeds = true;
-    if (wd.length < need && !wd.includes(today) && gap < 3 && hr >= 18 && hr < 23 && due('pot-' + today, 20 * H)) { mark('pot-' + today); await toAll2(gap >= 2 ? '🥀 Росток на подоконнике сохнет! Полейте сегодня, иначе он завянет.' : '🪴 Огородик сегодня ещё не полит. Кто польёт?', 'Полить 💧'); }
   }
   if (!quiet) {
-    if (sick) for (const o of chats) if (!medBy.has(o.p) && due('sick-' + o.p + '-' + sk.ts, 4 * H)) { mark('sick-' + o.p + '-' + sk.ts); await toOne(o, `🤧 ${pname} простыл! Ему нужно лекарство от тебя${medBy.size ? `: ${name(3 - o.p)} уже ${isM(3 - o.p) ? 'дал' : 'дала'} свою дозу` : ''}.`, 'Дать лекарство 💊'); }
-    if (s.f < 10 && due('starving', 4 * H)) { mark('starving'); mark('hungry'); await toAll2(`😿😿 ${pname} очень голодный и грустно смотрит на пустую миску. Покормите его скорее!`, 'Покормить 🍽️'); }
-    else if (s.f < 30 && due('hungry', 5 * H)) { mark('hungry'); await toAll2(`😿 ${pname} проголодался. Покормите его, пожалуйста!`, 'Покормить 🍽️'); }
-    else if (litter >= 80 && due('litter', 8 * H)) { mark('litter'); await toAll2(`🙀 У ${acc} грязный лоток. Уберёте?`); }
-    else if (s.m < 20 && due('bored', 10 * H)) { mark('bored'); await toAll2(`🧶 ${pname} скучает и хочет поиграть.`, 'Поиграть 🎮'); }
-    if (awayH > 48 && due('miss48', 20 * H)) { mark('miss48'); mark('miss'); await toAll2(`🥺 ${pname} совсем загрустил: вас нет уже ${Math.floor(awayH / 24)} ${Math.floor(awayH / 24) < 5 ? 'дня' : 'дней'}. Он спит у двери и ждёт вас.`, 'Вернуться к котику'); }
-    else if (awayH > 20 && due('miss', 20 * H)) { mark('miss'); await toAll2(`😿 ${pname} скучает: к нему никто не заходил ${Math.round(awayH)} ч. Он сидит у окна и ждёт.`, 'Зайти к котику'); }
+    if (sick) for (const o of chats) if (!medBy.has(o.p) && due('sick-' + o.p + '-' + sk.ts, 30 * H)) { mark('sick-' + o.p + '-' + sk.ts); await toOne(o, `🤧 ${pname} простыл! Ему нужно лекарство от тебя${medBy.size ? `: ${name(3 - o.p)} уже ${isM(3 - o.p) ? 'дал' : 'дала'} свою дозу` : ''}.`, 'Дать лекарство 💊'); }
+    if (s.f < 10 && due('starving', 12 * H)) { mark('starving'); mark('hungry'); await toAll2(`😿😿 ${pname} очень голодный и грустно смотрит на пустую миску. Покормите его скорее!`, 'Покормить 🍽️'); }
+    if (awayH > 48 && due('miss48', 44 * H)) { mark('miss48'); mark('miss'); await toAll2(`🥺 ${pname} совсем загрустил: вас нет уже ${Math.floor(awayH / 24)} ${Math.floor(awayH / 24) < 5 ? 'дня' : 'дней'}. Он спит у двери и ждёт вас.`, 'Вернуться к котику'); }
     // evening nudge: one of you was here today, the other not yet
-    if (hr >= 19 && hr < 22 && due('nudge-' + today, 20 * H)) {
+    if (false) {
       const [a, b] = [r.players[1], r.players[2]];
       if (a && b) {
         const va = visited(a), vb = visited(b);
@@ -170,7 +178,7 @@ for (const r of Object.values(rooms)) {
       }
     }
     // one morning message about all the games, and one evening "still to do"
-    const todo = o => {
+    const todo = (o, evening) => {
       const out = [], keys = [];
       const a = r.adv && r.adv[o.p], dd = +today.slice(8);
       if (a && today.slice(0, 7) === '2026-12' && !(a.done || {})[dd]) { out.push(`🎄 окошко №${dd} в адвент-календаре`); keys.push('adv'); }
@@ -184,6 +192,7 @@ for (const r of Object.values(rooms)) {
         if (ready) parts.push(`урожай с ${ready} ${ready === 1 ? 'постройки' : 'построек'}`);
         if (parts.length) { out.push('🏙️ в городе ' + parts.join(' и ')); keys.push('city'); }
       }
+      if (evening && !(o.days || []).includes(today)) { out.unshift(`🐱 зайти к ${dat}`); keys.unshift('pet'); }
       const hs = r.house || {}, h = hs[o.p];
       if (h && [1, 2].some(p => ((hs[p] || {}).s || []).includes(4)) && !(h.q || {})[today]) { out.push('💌 вопрос дня в Домике'); keys.push('house'); }
       return { out, keys };
@@ -192,35 +201,24 @@ for (const r of Object.values(rooms)) {
       const t = todo(o), cat = [];
       if (s.f < 30) cat.push('проголодался'); if (s.m < 25) cat.push('скучает'); if (s.c < 25) cat.push('чумазый'); if (litter >= 60) cat.push('ждёт, когда уберут лоток');
       if (potNeeds) cat.push('просит полить огородик');
-      let msg = `☀️ Доброе утро, ${name(o.p)}! Вот что ждёт сегодня:\n\n🐱 ${pname} ${cat.length ? cat.join(', ') : 'в порядке и ждёт тебя'}${season ? ', а в комнате выпали свежие снежинки ❄️' : ''}`;
+      if (potGrown) cat.push('ждёт, когда соберут урожай на подоконнике');
+      let msg = `☀️ Доброе утро, ${name(o.p)}! Вот что ждёт сегодня:\n\n${partyLine ? partyLine + '\n\n' : ''}🐱 ${pname} ${cat.length ? cat.join(', ') : 'в порядке и ждёт тебя'}${season ? ', а в комнате выпали свежие снежинки ❄️' : ''}`;
       if (t.out.length) msg += '\n' + t.out.join('\n');
       if (md >= '12-01' && md <= '12-30') msg += `\n\n🎄 До Нового года ${daysToNY} ${daysToNY % 10 === 1 && daysToNY !== 11 ? 'день' : daysToNY % 10 >= 2 && daysToNY % 10 <= 4 && (daysToNY < 12 || daysToNY > 14) ? 'дня' : 'дней'}!`;
       mark('dg-' + o.p + '-' + today);
       await toOne(o, msg, kb(['pet', ...t.keys]));
     }
     if (hr >= 20 && hr < 22) for (const o of chats) if (due('ev-' + o.p + '-' + today, 20 * H)) {
-      const t = todo(o); if (!t.out.length) continue;
+      const t = todo(o, true); if (!t.out.length) continue;
       mark('ev-' + o.p + '-' + today);
       await toOne(o, `🌙 Сегодня ещё не сделано:\n${t.out.join('\n')}\n\nПончик напоминает, пока день не закончился 🐾`, kb(t.keys));
     }
     // letter under the tree
-    if (md >= '12-26' && md <= '12-30' && hr >= 18) for (const o of chats) if (!(o.nyl && o.nyl.t) && due('nyl-' + o.p + '-' + today, 20 * H)) { mark('nyl-' + o.p + '-' + today); await toOne(o, `🎄 Ты ещё не ${o.p === 2 ? 'спрятала' : 'спрятал'} новогоднее письмо под ёлку для ${o.p === 1 ? 'Ани' : 'Макса'}. Оно откроется 31 декабря. Меню → «Новогоднее письмо».`); }
+    if (md >= '12-26' && md <= '12-30' && hr >= 18) for (const o of chats) if (!(o.nyl && o.nyl.t) && due('nyl-' + o.p, 4 * 24 * H)) { mark('nyl-' + o.p + '-' + today); await toOne(o, `🎄 Ты ещё не ${o.p === 2 ? 'спрятала' : 'спрятал'} новогоднее письмо под ёлку для ${o.p === 1 ? 'Ани' : 'Макса'}. Оно откроется 31 декабря. Меню → «Новогоднее письмо».`); }
   }
   const wk = ev.filter(e => e.a === 'walk').slice(-1)[0];
-  if (wk && now - wk.ts >= 2 * H && now - wk.ts < 6 * H && due('walk-' + wk.ts, 7 * 24 * H)) { mark('walk-' + wk.ts); await toAll2(`📮 ${pname} вернулся с прогулки и принёс открытку!`, 'Открыть открытку 📮'); }
-  if (hr === 22 && !asleep && due('bed-' + today, 20 * H)) { mark('bed-' + today); await toAll2(`🌙 Уже 22:00. Пора укладывать ${acc} спать.`); }
-  // our dates
-  {
-    const [Y, M, D] = today.split('-').map(Number), yrs = Y - 2026, mo = (Y - 2026) * 12 + M - 7;
-    const bornT = Math.min(...ps.map(o => o.born || Infinity)), bd = isFinite(bornT) ? new Date(bornT + tz * 6e4) : null;
-    const bm = bd ? (Y - bd.getUTCFullYear()) * 12 + M - 1 - bd.getUTCMonth() : 0;
-    let pt = null;
-    if (md === '07-22' && yrs > 0) pt = `💞 Сегодня ${yrs} ${yrs === 1 ? 'год' : yrs < 5 ? 'года' : 'лет'}, как вы познакомились в Progress Web! ${pname} устроил праздник, загляните.`;
-    else if (md === '12-05' && yrs > 0) pt = `💋 Сегодня день вашего первого поцелуя! ${pname} приготовил праздник.`;
-    else if (D === 22 && mo > 0) pt = `🎉 Сегодня ${mo} ${mo % 10 === 1 && mo % 100 !== 11 ? 'месяц' : [2, 3, 4].includes(mo % 10) && ![12, 13, 14].includes(mo % 100) ? 'месяца' : 'месяцев'}, как вы познакомились! ${pname} надул шарики и ждёт вас с тортиком.`;
-    else if (bd && bm > 0 && D === bd.getUTCDate()) pt = `🎂 Сегодня ${pname} живёт с вами уже ${bm} ${bm % 10 === 1 && bm % 100 !== 11 ? 'месяц' : [2, 3, 4].includes(bm % 10) && ![12, 13, 14].includes(bm % 100) ? 'месяца' : 'месяцев'}! У него праздник.`;
-    if (pt && hr >= 10 && hr < 22 && due('party-' + today, 20 * H)) { mark('party-' + today); for (const o of chats) await send(o.tg, pt, 'На праздник 🎈'); }
-  }
+  if (false && wk && now - wk.ts >= 2 * H && now - wk.ts < 6 * H && due('walk-' + wk.ts, 7 * 24 * H)) { mark('walk-' + wk.ts); await toAll2(`📮 ${pname} вернулся с прогулки и принёс открытку!`, 'Открыть открытку 📮'); }
+  if (false) { mark('bed-' + today); await toAll2(`🌙 Уже 22:00. Пора укладывать ${acc} спать.`); }
   // weekly summary: Sunday evening
   if (new Date(Date.parse(today + 'T12:00:00Z')).getUTCDay() === 0 && hr >= 19 && hr < 22 && due('week-' + today, 5 * 24 * H)) {
     mark('week-' + today);
