@@ -261,7 +261,7 @@ const buzz=(k='light')=>{try{tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccu
 /* ---------- my state ---------- */
 const house=LS.get('pd-state')||{};
 let me=Object.assign({v:1,id:Math.random().toString(36).slice(2,10),p:house.p||0,name:house.name||'',code:house.code||'',
-  ev:[],days:[],born:0,earned:0,spent:0,bought:{},used:{},decor:[],gifts:[],tasks:[],album:[],cnt:{},wk:{key:'',e0:0,feed:0,play:0,pet:0},rare:[],tr:{},hide:{id:'',ts:0},pot:{id:'',seed:'',ts:0},pics:{},pich:[],water:[],harv:[],ingGot:{},ingUsed:{},basket:[],pan:[],cooked:[],dbk:[],found:[],hideRew:[],dreams:[],souv:[],walksSeen:[],where:{v:0,ts:0},walls:[],wallp:{v:'',ts:0},send:{k:'',ts:0},seenSend:0,nyl:{t:'',ts:0},nyg:[],wear:{h:'',n:'',g:'',ts:0},pname:{v:'Пончик',ts:0},note:{t:'',ts:0},seenNote:0},LS.get('pet-state')||{});
+  ev:[],days:[],born:0,earned:0,spent:0,bought:{},used:{},decor:[],gifts:[],tasks:[],album:[],cnt:{},wk:{key:'',e0:0,feed:0,play:0,pet:0},rare:[],tr:{},hide:{id:'',ts:0},pot:{id:'',seed:'',ts:0},pics:{},pich:[],water:[],harv:[],ingGot:{},ingUsed:{},ingBack:{},panDel:[],basket:[],pan:[],cooked:[],dbk:[],found:[],hideRew:[],dreams:[],souv:[],walksSeen:[],where:{v:0,ts:0},walls:[],wallp:{v:'',ts:0},send:{k:'',ts:0},seenSend:0,nyl:{t:'',ts:0},nyg:[],wear:{h:'',n:'',g:'',ts:0},pname:{v:'Пончик',ts:0},note:{t:'',ts:0},seenNote:0},LS.get('pet-state')||{});
 const save=()=>LS.set('pet-state',me);
 let mate=null, mq=null, others={}; // others: latest payload per player number (incl. my own other devices)
 
@@ -821,6 +821,7 @@ function shareInvite(code){
 }
 document.addEventListener('click',e=>{
   if(e.target.closest('#prof'))return openProfile();
+  {const up=e.target.closest('[data-unpan]');if(up)return unPan(+up.dataset.unpan)}
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.close!==undefined)return closeModal();
   if(b.id==='menu')return modal(`<h2>Меню</h2>
@@ -830,7 +831,7 @@ document.addEventListener('click',e=>{
     <button class="btn ghost" data-a="setup">Игрок, имя и код комнаты</button>
     <button class="btn ghost" data-a="rename">Переименовать котика</button>
     <button class="btn ghost" data-a="invite">Позвать ${me.p===2?'Макса':'Аню'}</button>
-    <button class="btn ghost" data-a="house">🏠 Домик Пончика</button><button class="btn ghost" data-a="advent">🎄 Адвент-календарь</button><button class="btn ghost" data-a="city">🏙️ Наш город</button><button class="btn ghost" data-a="year">🗺 Карта нашего года</button><p class="muted" style="text-align:center;margin:12px 0 0">версия 15</p>`);
+    <button class="btn ghost" data-a="house">🏠 Домик Пончика</button><button class="btn ghost" data-a="advent">🎄 Адвент-календарь</button><button class="btn ghost" data-a="city">🏙️ Наш город</button><button class="btn ghost" data-a="year">🗺 Карта нашего года</button><p class="muted" style="text-align:center;margin:12px 0 0">версия 16</p>`);
   const a=b.dataset.a;
   if(b.dataset.food)return feed(b.dataset.food);
   if(b.dataset.wg)return putOn(b.dataset.wg,b.dataset.wi,b.dataset.lv,b.dataset.sn);
@@ -920,7 +921,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&$('#mc [data-
 $('#modal').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pnm')$('[data-a="savename"]').click()});
 
 /* ---------- network ---------- */
-function payload(){return{v:1,id:me.id,p:me.p,name:me.name,ev:me.ev.slice(-90),xp:me.xp||0,days:me.days.slice(-90),born:me.born,wear:me.wear,pname:me.pname,note:me.note,earned:me.earned||0,spent:me.spent||0,bought:me.bought,used:me.used,decor:me.decor,album:me.album.slice(-80),walls:me.walls,wallp:me.wallp,send:me.send,nyl:me.nyl,tg:tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:(me.tg||0),tz:-new Date().getTimezoneOffset(),nyg:me.nyg,cnt:me.cnt,wk:me.wk,rare:me.rare,tr:me.tr,hide:me.hide,pics:me.pics,pich:me.pich.slice(-16),pot:me.pot,water:me.water.slice(-30),harv:me.harv.slice(-20),ingGot:me.ingGot,ingUsed:me.ingUsed,basket:me.basket.slice(-10),pan:me.pan.slice(-20),cooked:me.cooked.slice(-30),dbk:me.dbk,found:me.found.slice(-30),hideRew:me.hideRew.slice(-30),dreams:me.dreams.slice(-20),souv:me.souv,where:me.where,vw:viewRoom||W.where||me.p,lastTs:me.lastTs||0,seen:Date.now()}}
+function payload(){return{v:1,id:me.id,p:me.p,name:me.name,ev:me.ev.slice(-90),xp:me.xp||0,days:me.days.slice(-90),born:me.born,wear:me.wear,pname:me.pname,note:me.note,earned:me.earned||0,spent:me.spent||0,bought:me.bought,used:me.used,decor:me.decor,album:me.album.slice(-80),walls:me.walls,wallp:me.wallp,send:me.send,nyl:me.nyl,tg:tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:(me.tg||0),tz:-new Date().getTimezoneOffset(),nyg:me.nyg,cnt:me.cnt,wk:me.wk,rare:me.rare,tr:me.tr,hide:me.hide,pics:me.pics,pich:me.pich.slice(-16),pot:me.pot,water:me.water.slice(-30),harv:me.harv.slice(-20),ingGot:me.ingGot,ingUsed:me.ingUsed,ingBack:me.ingBack,panDel:me.panDel.slice(-40),basket:me.basket.slice(-10),pan:me.pan.slice(-20),cooked:me.cooked.slice(-30),dbk:me.dbk,found:me.found.slice(-30),hideRew:me.hideRew.slice(-30),dreams:me.dreams.slice(-20),souv:me.souv,where:me.where,vw:viewRoom||W.where||me.p,lastTs:me.lastTs||0,seen:Date.now()}}
 function publish(){if(mq&&mq.connected&&me.p&&me.code){try{mq.publish(mq.base+me.p,JSON.stringify(payload()),{qos:1,retain:true})}catch(e){}}}
 function mergeMine(o){ // my own retained copy (other device / cleared storage): union it in
   const key=e=>e.a+e.ts;const have=new Set(me.ev.map(key));let ch=false;
@@ -940,7 +941,8 @@ function mergeMine(o){ // my own retained copy (other device / cleared storage):
   (o.water||[]).forEach(x=>{if(!me.water.some(y=>y.id===x.id&&y.d===x.d)){me.water.push(x);ch=true}});
   (o.pan||[]).forEach(x=>{if(!me.pan.some(y=>y.ts===x.ts&&y.k===x.k)){me.pan.push(x);ch=true}});
   (o.cooked||[]).forEach(x=>{if(!me.cooked.some(y=>y.ts===x.ts)){me.cooked.push(x);ch=true}});
-  ['ingGot','ingUsed'].forEach(f=>{for(const k in (o[f]||{}))if(o[f][k]>(me[f][k]||0)){me[f][k]=o[f][k];ch=true}});
+  me.ingBack=me.ingBack||{};me.panDel=me.panDel||[];(o.panDel||[]).forEach(x=>{if(!me.panDel.includes(x)){me.panDel.push(x);ch=true}});
+  ['ingGot','ingUsed','ingBack'].forEach(f=>{for(const k in (o[f]||{}))if(o[f][k]>(me[f][k]||0)){me[f][k]=o[f][k];ch=true}});
   if(o.pot&&(o.pot.ts||0)>((me.pot||{}).ts||0)){me.pot=o.pot;ch=true}
   for(const k in (o.pics||{}))if((o.pics[k].ts||0)>((me.pics[k]||{}).ts||0)){me.pics[k]=o.pics[k];ch=true}
   (o.pich||[]).forEach(x=>{if(!me.pich.some(y=>y.id===x.id)){me.pich.push(x);ch=true}});
@@ -1087,9 +1089,12 @@ function harvest(){const G=W.garden;if(!G.grown)return;const sd=SEEDS[G.pot.seed
 
 /* ---------- kitchen ---------- */
 function kitchenState(ps){const cooked=ps.flatMap(o=>o.cooked||[]).sort((a,b)=>a.ts-b.ts),lastC=cooked.length?cooked[cooked.length-1].ts:0;
-  const pan=ps.flatMap(o=>(o.pan||[]).map(x=>({...x,p:o.p}))).filter(x=>x.ts>lastC).sort((a,b)=>a.ts-b.ts);
+  const del=new Set(ps.flatMap(o=>o.panDel||[]));
+  const pan=ps.flatMap(o=>(o.pan||[]).map(x=>({...x,p:o.p}))).filter(x=>x.ts>lastC&&!del.has(x.ts)).sort((a,b)=>a.ts-b.ts);
   return{pan,cooked,book:new Set(cooked.map(c=>c.r))}}
-const myIng=k=>(me.ingGot[k]||0)-(me.ingUsed[k]||0);
+const myIng=k=>(me.ingGot[k]||0)-(me.ingUsed[k]||0)+((me.ingBack||{})[k]||0);
+function unPan(ts){const x=W.kitchen.pan.find(y=>y.ts===ts);if(!x)return;if(x.p!==me.p)return toast(`Это продукт ${gen(x.p)}, убрать его может только ${x.p===2?'она':'он'}`);
+  me.panDel.push(ts);me.panDel=me.panDel.slice(-40);me.ingBack[x.k]=(me.ingBack[x.k]||0)+1;save();publish();W=world();render();buzz('light');openKitchen()}
 function takeBasket(){const t=dkey(Date.now());if(me.basket.includes(t))return;const mine=Object.keys(ING).filter(k=>ING[k].p===me.p);
   const got=[];for(let i=0;i<3;i++){const k=mine[Math.random()*mine.length|0];me.ingGot[k]=(me.ingGot[k]||0)+1;got.push(ING[k].e)}
   me.basket.push(t);save();publish();toast(`Корзинка: ${got.join(' ')}`);openKitchen()}
@@ -1102,7 +1107,7 @@ function cook(id){const r=RECIPES.find(x=>x.id===id);if(!r||!canCook(r))return;c
 function openKitchen(){const K=W.kitchen,t=dkey(Date.now()),mine=Object.keys(ING).filter(k=>ING[k].p===me.p),theirs=Object.keys(ING).filter(k=>ING[k].p!==me.p);
   modal(`<h2>Кухня 🍳</h2><p class="muted">У тебя свои продукты (${mine.map(k=>ING[k].e).join('')}), у ${esc(gen(3-me.p))} свои (${theirs.map(k=>ING[k].e).join('')}). Кладите в общую кастрюльку, и когда наберётся рецепт, любой из вас может приготовить. Каждый день у каждого новая корзинка.</p>
   <button class="btn ${me.basket.includes(t)?'ghost':''}" data-a="basket" ${me.basket.includes(t)?'disabled style="opacity:.6"':''}>${me.basket.includes(t)?'🧺 Корзинку уже забрал'+(me.p===2?'а':'')+', завтра новая':'🧺 Забрать корзинку дня'}</button>
-  <h3 style="font:700 16px Comfortaa,sans-serif;margin:14px 0 0">Кастрюлька</h3><div class="pan">${K.pan.length?K.pan.map(x=>`<span>${ING[x.k].e}<i>${x.p===1?'М':'А'}</i></span>`).join(''):'<small class="muted">Пока пусто</small>'}</div>
+  <h3 style="font:700 16px Comfortaa,sans-serif;margin:14px 0 0">Кастрюлька</h3><div class="pan">${K.pan.length?K.pan.map(x=>`<span data-unpan="${x.ts}" style="cursor:pointer">${ING[x.k].e}<i>${x.p===1?'М':'А'}</i></span>`).join('')+'<small class="muted" style="flex-basis:100%">Нажми на свой продукт, чтобы забрать его обратно</small>':'<small class="muted">Пока пусто</small>'}</div>
   <h3 style="font:700 16px Comfortaa,sans-serif;margin:10px 0 6px">Мои продукты</h3><div class="ings">${mine.map(k=>`<button data-ing="${k}" ${myIng(k)>0?'':'disabled'}><span>${ING[k].e}</span>${ING[k].n} · ${myIng(k)}</button>`).join('')}</div>
   <h3 style="font:700 16px Comfortaa,sans-serif;margin:14px 0 4px">Рецепты · ${K.book.size}/${RECIPES.length}</h3>`+
   RECIPES.map(r=>{const ok=canCook(r);return `<div class="rec"><span>${K.book.has(r.id)?r.e:'❔'}</span><div>${r.n}<small>${r.need.map(k=>ING[k].e).join(' + ')}</small></div>${ok?`<button data-cook="${r.id}">Готовить</button>`:''}</div>`}).join(''))}
