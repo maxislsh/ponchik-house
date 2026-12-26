@@ -133,8 +133,10 @@ for (const r of Object.values(rooms)) {
   // reminders (at most 5 a day for each person, quiet 23:00–9:00 except bedtime)
   const today = dkey(now, tz), md = today.slice(5);
   const P = pname === 'Пончик', acc = P ? 'Пончика' : 'котика', dat = P ? 'Пончику' : 'котику';
-  const sentToday = o => B.sent['n-' + o.p + '-' + today] || 0;
-  const toOne = async (o, text, b) => { if (!o.tg || online(o) || sentToday(o) >= 3) return; B.sent['n-' + o.p + '-' + today] = sentToday(o) + 1; await send(o.tg, text, b); };
+  B.cnt = B.cnt || {}; for (const k in B.sent) if (k.startsWith('n-')) delete B.sent[k];
+  for (const k in B.cnt) if (!k.endsWith(today)) delete B.cnt[k];
+  const sentToday = o => B.cnt['n-' + o.p + '-' + today] || 0;
+  const toOne = async (o, text, b) => { if (!o.tg || online(o) || sentToday(o) >= 3) return; B.cnt['n-' + o.p + '-' + today] = sentToday(o) + 1; await send(o.tg, text, b); };
   const toAll2 = async (text, b) => { for (const o of chats) await toOne(o, text, b); };
   const visited = o => (o.days || []).includes(today);
   const awayH = last ? (now - last) / H : 0;
@@ -214,7 +216,7 @@ for (const r of Object.values(rooms)) {
       await toOne(o, `🌙 Сегодня ещё не сделано:\n${t.out.join('\n')}\n\nПончик напоминает, пока день не закончился 🐾`, kb(t.keys));
     }
     // letter under the tree
-    if (md >= '12-26' && md <= '12-30' && hr >= 18) for (const o of chats) if (!(o.nyl && o.nyl.t) && due('nyl-' + o.p, 4 * 24 * H)) { mark('nyl-' + o.p + '-' + today); await toOne(o, `🎄 Ты ещё не ${o.p === 2 ? 'спрятала' : 'спрятал'} новогоднее письмо под ёлку для ${o.p === 1 ? 'Ани' : 'Макса'}. Оно откроется 31 декабря. Меню → «Новогоднее письмо».`); }
+    if (md >= '12-26' && md <= '12-30' && hr >= 18) for (const o of chats) if (!(o.nyl && o.nyl.t) && due('nyl-' + o.p, 10 * 24 * H)) { mark('nyl-' + o.p); await toOne(o, `🎄 Ты ещё не ${o.p === 2 ? 'спрятала' : 'спрятал'} новогоднее письмо под ёлку для ${o.p === 1 ? 'Ани' : 'Макса'}. Оно откроется 31 декабря. Меню → «Новогоднее письмо».`); }
   }
   const wk = ev.filter(e => e.a === 'walk').slice(-1)[0];
   if (false && wk && now - wk.ts >= 2 * H && now - wk.ts < 6 * H && due('walk-' + wk.ts, 7 * 24 * H)) { mark('walk-' + wk.ts); await toAll2(`📮 ${pname} вернулся с прогулки и принёс открытку!`, 'Открыть открытку 📮'); }
@@ -237,7 +239,7 @@ for (const r of Object.values(rooms)) {
   }
   if (md === '12-31' && hr >= 12 && due('ny-' + today, 20 * H)) { mark('ny-' + today); await toAll2('🎄 Под ёлкой у Пончика появились подарки и письмо для тебя!', 'Открыть подарок 🎁'); }
   for (const k in B.sent) if (now - B.sent[k] > 7 * 24 * H) delete B.sent[k];
-  if (!DRY) await pub(ROOT + r.code + '/bot', B);
+  if (!DRY || process.env.SAVE === '1') await pub(ROOT + r.code + '/bot', B);
   console.log('room', r.code.slice(0, 3) + '…', 'players', ps.length, 'f', Math.round(s.f), 'litter', Math.round(litter));
 }
 client.end(true);
